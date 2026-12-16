@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import type { Ingredient, Recipe } from '../types';
+import { calculateRecipeTotals } from '../utils/calculator';
+import { Plus, Trash2, Play } from 'lucide-react';
+
+interface RecipeListProps {
+  recipes: Recipe[];
+  ingredients: Ingredient[];
+  onAddRecipe: (rec: Omit<Recipe, 'id' | 'createdAt'>) => void;
+  onDeleteRecipe: (id: string) => void;
+  onSelectRecipe: (recipe: Recipe) => void;
+}
+
+export function RecipeList({
+  recipes,
+  ingredients,
+  onAddRecipe,
+  onDeleteRecipe,
+  onSelectRecipe,
+}: RecipeListProps) {
+  const [newName, setNewName] = useState('');
+  const [newCategory, setNewCategory] = useState('');
+  const [newPortions, setNewPortions] = useState('');
+  const [newLaborCost, setNewLaborCost] = useState('');
+  const [newWaste, setNewWaste] = useState('');
+  const [newMargin, setNewMargin] = useState('');
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    onAddRecipe({
+      name: newName,
+      category: newCategory,
+      portions: parseInt(newPortions) || 1,
+      items: [],
+      laborCost: parseFloat(newLaborCost) || 0,
+      wastePercentage: parseFloat(newWaste) || 0,
+      marginPercentage: parseFloat(newMargin) || 0,
+    });
+    setNewName('');
+    setNewCategory('');
+    setNewPortions('');
+    setNewLaborCost('');
+    setNewWaste('');
+    setNewMargin('');
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <h2 style={{ fontSize: '1.125rem' }}>Recettes & Rolls</h2>
+        <button
+          style={{ background: 'var(--accent)', border: 'none', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+        >
+          <Plus size={16} /> Nouvelle recette
+        </button>
+      </div>
+
+      <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem', background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
+        <input
+          placeholder="Nom de la recette"
+          value={newName}
+          onChange={e => setNewName(e.target.value)}
+          required
+        />
+        <input
+          placeholder="Catégorie"
+          value={newCategory}
+          onChange={e => setNewCategory(e.target.value)}
+          required
+        />
+        <input
+          type="number"
+          placeholder="Portions"
+          value={newPortions}
+          onChange={e => setNewPortions(e.target.value)}
+          required
+        />
+        <input
+          type="number"
+          placeholder="Coût main-d'œuvre (€)"
+          value={newLaborCost}
+          onChange={e => setNewLaborCost(e.target.value)}
+        />
+        <input
+          type="number"
+          placeholder="Perte (%)"
+          value={newWaste}
+          onChange={e => setNewWaste(e.target.value)}
+        />
+        <input
+          type="number"
+          placeholder="Marge (%)"
+          value={newMargin}
+          onChange={e => setNewMargin(e.target.value)}
+        />
+        <button type="submit" style={{ gridColumn: '1 / -1', background: 'var(--accent)', border: 'none', color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 600 }}>
+          Créer la recette
+        </button>
+      </form>
+
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Nom</th>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Catégorie</th>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Portions</th>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Coût / portion</th>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Prix conseillé</th>
+              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recipes.map(recipe => {
+              const totals = calculateRecipeTotals(recipe, ingredients, recipes);
+              return (
+                <tr key={recipe.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td style={{ padding: '0.75rem', fontWeight: 500, cursor: 'pointer', onClick: () => onSelectRecipe(recipe) }}>
+                    {recipe.name}
+                  </td>
+                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{recipe.category}</td>
+                  <td style={{ padding: '0.75rem' }}>{recipe.portions}</td>
+                  <td style={{ padding: '0.75rem' }}>{totals.costPerPortion.toFixed(2)} €</td>
+                  <td style={{ padding: '0.75rem', color: 'var(--success)', fontWeight: 600 }}>{totals.recommendedPriceTTC.toFixed(2)} €</td>
+                  <td style={{ padding: '0.75rem' }}>
+                    <button
+                      onClick={e => { e.stopPropagation(); onDeleteRecipe(recipe.id); }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--danger)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontSize: '0.75rem', textDecoration: 'underline' }}
+                    >
+                      Supprimer
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -9,8 +9,7 @@ interface RecipeDetailProps {
   recipes: Recipe[];
   onBack: () => void;
   onUpdateRecipe: (rec: Recipe) => void;
-  onAddIngredient: (ing: Omit<Ingredient, 'id'>) => void;
-  onUpdateIngredient: (ing: Ingredient) => void;
+  onDeleteRecipe: (id: string) => void;
   onSelectSubRecipe: (subRecipe: Recipe) => void;
 }
 
@@ -20,8 +19,7 @@ export function RecipeDetail({
   recipes,
   onBack,
   onUpdateRecipe,
-  onAddIngredient,
-  onUpdateIngredient,
+  onDeleteRecipe,
   onSelectSubRecipe,
 }: RecipeDetailProps) {
   const totals = calculateRecipeTotals(recipe, ingredients, recipes);

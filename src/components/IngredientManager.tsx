@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import type { Ingredient } from '../types';
+import type { Ingredient, Unit } from '../types';
 
 interface IngredientManagerProps {
   ingredients: Ingredient[];
   onAddIngredient: (ing: Omit<Ingredient, 'id'>) => void;
-  onAddMultipleIngredients: (ings: Omit<Ingredient, 'id'>[]) => void;
   onUpdateIngredient: (ing: Ingredient) => void;
   onDeleteIngredient: (id: string) => void;
 }
@@ -12,7 +11,6 @@ interface IngredientManagerProps {
 export function IngredientManager({
   ingredients,
   onAddIngredient,
-  onAddMultipleIngredients,
   onUpdateIngredient,
   onDeleteIngredient,
 }: IngredientManagerProps) {
@@ -97,7 +95,7 @@ export function IngredientManager({
         <datalist id="ingredient-categories">
           {categories.map(cat => <option key={cat} value={cat} />)}
         </datalist>
-        <select value={newUnit} onChange={e => setNewUnit(e.target.value as any)}>
+        <select value={newUnit} onChange={e => setNewUnit(e.target.value as Unit)}>
           {units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
         </select>
         <input
@@ -150,7 +148,7 @@ export function IngredientManager({
                       <input value={editCategory} onChange={e => setEditCategory(e.target.value)} />
                     </td>
                     <td style={{ padding: '0.75rem' }}>
-                      <select value={editUnit} onChange={e => setEditUnit(e.target.value as any)}>
+                      <select value={editUnit} onChange={e => setEditUnit(e.target.value as Unit)}>
                         {units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
                       </select>
                     </td>

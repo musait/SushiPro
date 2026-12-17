@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Ingredient, Recipe } from '../types';
 import { calculateRecipeTotals } from '../utils/calculator';
-import { Plus, Trash2, Play } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 interface RecipeListProps {
   recipes: Recipe[];

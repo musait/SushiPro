@@ -60,7 +60,7 @@ export function RecipeDetail({
             onClick={() => setEditing(!editing)}
             style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontSize: '0.875rem' }}
           >
-            {editing ? 'Annuler' : <Edit2 size={16} /> Modifier}
+            {editing ? 'Annuler' : (<><Edit2 size={16} /> Modifier</>)}
           </button>
           <button
             onClick={() => onDeleteRecipe(recipe.id)}

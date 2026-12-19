@@ -149,7 +149,7 @@ export function IngredientManager({
         </button>
       </form>
 
-      <div style={{ overflowX: 'auto' }}>
+      <div className="desktop-table-container" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
@@ -229,6 +229,83 @@ export function IngredientManager({
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="mobile-card-container">
+        {ingredients.map(ing => {
+          const isEditing = editingId === ing.id;
+          if (isEditing) {
+            return (
+              <div key={ing.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Nom</label>
+                  <input value={editName} onChange={e => setEditName(e.target.value)} style={{ width: '100%', marginTop: '0.2rem' }} autoFocus />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Catégorie</label>
+                    <select value={editCategory} onChange={e => setEditCategory(e.target.value)} style={{ width: '100%', marginTop: '0.2rem', background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem', borderRadius: '0.4rem' }}>
+                      {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Unité</label>
+                    <select value={editUnit} onChange={e => setEditUnit(e.target.value as Unit)} style={{ width: '100%', marginTop: '0.2rem' }}>
+                      {units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Prix (€)</label>
+                    <input type="number" value={editPrice} onChange={e => setEditPrice(e.target.value)} style={{ width: '100%', marginTop: '0.2rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Quantité</label>
+                    <input type="number" value={editQty} onChange={e => setEditQty(e.target.value)} style={{ width: '100%', marginTop: '0.2rem' }} />
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <button onClick={handleSaveEdit} style={{ flex: 1, background: 'var(--success)', border: 'none', color: '#0f0f0f', padding: '0.6rem', borderRadius: '0.4rem', fontWeight: 600 }}>Enregistrer</button>
+                  <button onClick={() => setEditingId(null)} style={{ flex: 1, background: 'var(--surface-hover)', border: '1px solid var(--border)', color: 'var(--text-muted)', padding: '0.6rem', borderRadius: '0.4rem' }}>Annuler</button>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div key={ing.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <span style={{ fontWeight: 600, fontSize: '1rem' }}>{ing.name}</span>
+                <span className="badge">{ing.category}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                <span>Prix : <strong style={{ color: 'var(--text)' }}>{ing.purchasePrice.toFixed(2)} €</strong> / {ing.purchaseQuantity} {ing.unit}</span>
+                {ing.supplier && <span>Fournisseur : {ing.supplier}</span>}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '0.25rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem' }}>
+                <button
+                  onClick={() => {
+                    setEditingId(ing.id);
+                    setEditName(ing.name);
+                    setEditCategory(ing.category);
+                    setEditUnit(ing.unit);
+                    setEditPrice(ing.purchasePrice.toString());
+                    setEditQty(ing.purchaseQuantity.toString());
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', padding: '0.25rem 0.5rem' }}
+                >
+                  Modifier
+                </button>
+                <button
+                  onClick={() => onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson')}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', padding: '0.25rem 0.5rem' }}
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

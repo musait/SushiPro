@@ -103,7 +103,7 @@ export function RecipeList({
         </button>
       </form>
 
-      <div style={{ overflowX: 'auto' }}>
+      <div className="desktop-table-container" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
@@ -140,6 +140,37 @@ export function RecipeList({
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="mobile-card-container">
+        {recipes.map(recipe => {
+          const totals = calculateRecipeTotals(recipe, ingredients, recipes);
+          return (
+            <div
+              key={recipe.id}
+              onClick={() => onSelectRecipe(recipe)}
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', cursor: 'pointer' }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--text)' }}>{recipe.name}</span>
+                <span className="badge">{recipe.category}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                <div>Portions : <strong style={{ color: 'var(--text)' }}>{recipe.portions}</strong></div>
+                <div>Coût/p. : <strong style={{ color: 'var(--text)' }}>{totals.costPerPortion.toFixed(2)} €</strong></div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem' }}>
+                <div>Prix conseillé : <strong style={{ color: 'var(--success)' }}>{totals.recommendedPriceTTC.toFixed(2)} €</strong></div>
+                <button
+                  onClick={e => { e.stopPropagation(); onDeleteRecipe(recipe.id, recipe.name, recipe.name.toLowerCase().includes('roll')); }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', padding: '0.25rem 0.5rem' }}
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

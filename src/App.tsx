@@ -307,7 +307,7 @@ export function App() {
             </div>
           </div>
 
-          <nav style={{ display: 'flex', gap: '0.5rem' }}>
+          <nav className="desktop-nav" style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('recipes'); }}
               className={`tab-btn ${activeTab === 'recipes' && !selectedRecipe ? 'active' : ''}`}
@@ -391,9 +391,33 @@ export function App() {
           />
         )}
 
-      <footer style={{ borderTop: '1px solid #27272a', padding: '1.5rem', textAlign: 'center', fontSize: '0.75rem', color: '#71717a' }}>
+      <footer style={{ borderTop: '1px solid #27272a', padding: '1.5rem', textAlign: 'center', fontSize: '0.75rem', color: '#71717a', paddingBottom: '5rem' }}>
         SushiCost Pro • Optimisez vos marges sur le saumon, le thon et vos plateaux de sushis
       </footer>
+
+      <nav className="mobile-bottom-nav">
+        <button
+          onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('recipes'); }}
+          className={`mobile-nav-btn ${activeTab === 'recipes' && !selectedRecipe ? 'active' : ''}`}
+        >
+          <UtensilsCrossed size={20} />
+          <span>Recettes</span>
+        </button>
+        <button
+          onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('ingredients'); }}
+          className={`mobile-nav-btn ${activeTab === 'ingredients' && !selectedRecipe ? 'active' : ''}`}
+        >
+          <Package size={20} />
+          <span>Ingrédients</span>
+        </button>
+        <button
+          onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('proportions'); }}
+          className={`mobile-nav-btn ${activeTab === 'proportions' && !selectedRecipe ? 'active' : ''}`}
+        >
+          <Scale size={20} />
+          <span>Proportions</span>
+        </button>
+      </nav>
     </div>
   );
 }

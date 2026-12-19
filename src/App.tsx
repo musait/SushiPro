@@ -200,10 +200,39 @@ const INITIAL_RECIPES: Recipe[] = [
   }
 ];
 
+function getCategoryId(categoryName: string): string {
+  if (!categoryName) return 'cat_epicerie';
+  if (categoryName.startsWith('cat_')) return categoryName;
+  const map: Record<string, string> = {
+    'Épicerie': 'cat_epicerie',
+    'Epicerie': 'cat_epicerie',
+    'Poisson': 'cat_poisson',
+    'Fruits & Légumes': 'cat_fruits_legumes',
+    'Fruits et Légumes': 'cat_fruits_legumes',
+    'Condiments': 'cat_condiments',
+    'Sauces': 'cat_sauces',
+  };
+  return map[categoryName] || `cat_${categoryName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+}
+
+function getCategoryName(categoryId: string): string {
+  if (!categoryId) return 'Épicerie';
+  if (!categoryId.startsWith('cat_')) return categoryId;
+  const map: Record<string, string> = {
+    'cat_epicerie': 'Épicerie',
+    'cat_poisson': 'Poisson',
+    'cat_fruits_legumes': 'Fruits & Légumes',
+    'cat_condiments': 'Condiments',
+    'cat_sauces': 'Sauces',
+  };
+  return map[categoryId] || categoryId.replace('cat_', '').replace(/_/g, ' ');
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients' | 'proportions'>('recipes');
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [proportionInitialRecipeId, setProportionInitialRecipeId] = useState<string | undefined>(undefined);
+  const [categories, setCategories] = useState<string[]>(['Épicerie', 'Poisson', 'Fruits & Légumes']);
 
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => {
     const saved = localStorage.getItem('sushi_how_much_ingredients');
@@ -219,13 +248,20 @@ export function App() {
   useEffect(() => {
     async function loadData() {
       try {
-        const { data: ingData, error: ingError } = await supabase.from('ingredients').select('*');
+        const { data: catData, error: catError } = await supabase.from('categories').select('*');
+        if (!catError && catData && catData.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const catNames = catData.map((c: any) => c.name || getCategoryName(c.id));
+          setCategories(catNames);
+        }
+
+        const { data: ingData, error: ingError } = await supabase.from('ingredients').select('*, categories(id, name)');
         if (!ingError && ingData && ingData.length > 0) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const mappedIngredients: Ingredient[] = ingData.map((i: any) => ({
             id: i.id,
             name: i.name,
-            category: i.category,
+            category: i.categories?.name || getCategoryName(i.category_id || i.category),
             unit: i.unit,
             purchasePrice: i.purchase_price,
             purchaseQuantity: i.purchase_quantity,
@@ -287,7 +323,7 @@ export function App() {
     supabase.from('ingredients').insert({
       id: ingredient.id,
       name: ingredient.name,
-      category: ingredient.category,
+      category_id: getCategoryId(ingredient.category),
       unit: ingredient.unit,
       purchase_price: ingredient.purchasePrice,
       purchase_quantity: ingredient.purchaseQuantity,
@@ -313,7 +349,7 @@ export function App() {
     const rows = formatted.map(ingredient => ({
       id: ingredient.id,
       name: ingredient.name,
-      category: ingredient.category,
+      category_id: getCategoryId(ingredient.category),
       unit: ingredient.unit,
       purchase_price: ingredient.purchasePrice,
       purchase_quantity: ingredient.purchaseQuantity,
@@ -339,7 +375,7 @@ export function App() {
 
     supabase.from('ingredients').update({
       name: updated.name,
-      category: updated.category,
+      category_id: getCategoryId(updated.category),
       unit: updated.unit,
       purchase_price: updated.purchasePrice,
       purchase_quantity: updated.purchaseQuantity,
@@ -533,6 +569,7 @@ export function App() {
               ) : activeTab === 'ingredients' ? (
                 <IngredientManager
                   ingredients={ingredients}
+                  categories={categories}
                   onAddIngredient={handleAddIngredient}
                   onAddMultipleIngredients={handleAddMultipleIngredients}
                   onUpdateIngredient={handleUpdateIngredient}

@@ -5,6 +5,7 @@ import { Scan } from 'lucide-react';
 
 interface IngredientManagerProps {
   ingredients: Ingredient[];
+  categories?: string[];
   onAddIngredient: (ing: Omit<Ingredient, 'id'>) => void;
   onAddMultipleIngredients?: (newIngs: Omit<Ingredient, 'id'>[]) => void;
   onUpdateIngredient: (ing: Ingredient) => void;
@@ -13,6 +14,7 @@ interface IngredientManagerProps {
 
 export function IngredientManager({
   ingredients,
+  categories: propCategories,
   onAddIngredient,
   onAddMultipleIngredients,
   onUpdateIngredient,
@@ -46,7 +48,7 @@ export function IngredientManager({
     { value: 'portion', label: 'portion' },
   ];
 
-  const categories = ['Épicerie', 'Poisson', 'Fruits & Légumes'];
+  const categories = propCategories && propCategories.length > 0 ? propCategories : ['Épicerie', 'Poisson', 'Fruits & Légumes'];
 
   const handleSaveEdit = () => {
     const ing = ingredients.find(i => i.id === editingId);

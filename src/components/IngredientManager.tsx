@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import type { Ingredient, Unit } from '../types';
+import { InvoiceScanner } from './InvoiceScanner';
+import { Scan } from 'lucide-react';
 
 interface IngredientManagerProps {
   ingredients: Ingredient[];
   onAddIngredient: (ing: Omit<Ingredient, 'id'>) => void;
   onAddMultipleIngredients?: (newIngs: Omit<Ingredient, 'id'>[]) => void;
   onUpdateIngredient: (ing: Ingredient) => void;
-  onDeleteIngredient: (id: string) => void;
+  onDeleteIngredient: (id: string, name: string, isFish: boolean) => void;
 }
 
 export function IngredientManager({
   ingredients,
   onAddIngredient,
+  onAddMultipleIngredients,
   onUpdateIngredient,
   onDeleteIngredient,
 }: IngredientManagerProps) {
@@ -23,11 +26,13 @@ export function IngredientManager({
   const [editQty, setEditQty] = useState('');
 
   const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState('');
+  const [newCategory, setNewCategory] = useState('Épicerie');
   const [newUnit, setNewUnit] = useState<'g' | 'kg' | 'ml' | 'L' | 'pièce' | 'feuille' | 'c.à.s' | 'c.à.c' | 'portion'>('g');
   const [newPrice, setNewPrice] = useState('');
   const [newQty, setNewQty] = useState('');
   const [newSupplier, setNewSupplier] = useState('');
+
+  const [showScanner, setShowScanner] = useState(false);
 
   const units: { value: Unit; label: string }[] = [
     { value: 'g', label: 'g' },
@@ -41,7 +46,7 @@ export function IngredientManager({
     { value: 'portion', label: 'portion' },
   ];
 
-  const categories = [...new Set(ingredients.map(i => i.category))];
+  const categories = ['Épicerie', 'Poisson', 'Fruits & Légumes'];
 
   const handleSaveEdit = () => {
     const ing = ingredients.find(i => i.id === editingId);
@@ -75,27 +80,48 @@ export function IngredientManager({
     setNewSupplier('');
   };
 
+  const handleAddMultiple = (newIngs: Omit<Ingredient, 'id'>[]) => {
+    if (onAddMultipleIngredients) {
+      onAddMultipleIngredients(newIngs);
+    } else {
+      newIngs.forEach(ing => onAddIngredient(ing));
+    }
+  };
+
   return (
     <div>
-      <h2 style={{ marginBottom: '1rem', fontSize: '1.125rem' }}>Ingrédients</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <h2 style={{ fontSize: '1.125rem', margin: 0 }}>Ingrédients & Poissons</h2>
+        <button
+          onClick={() => setShowScanner(!showScanner)}
+          style={{ background: showScanner ? 'var(--surface-hover)' : 'var(--accent-gradient)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.2)' }}
+        >
+          <Scan size={18} /> {showScanner ? 'Fermer le scanner' : 'Scanner une facture (OCR)'}
+        </button>
+      </div>
 
-      <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+      {showScanner && (
+        <InvoiceScanner
+          onAddMultipleIngredients={handleAddMultiple}
+          onCancel={() => setShowScanner(false)}
+        />
+      )}
+
+      <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem', background: 'var(--surface)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
         <input
           placeholder="Nom"
           value={newName}
           onChange={e => setNewName(e.target.value)}
           required
         />
-        <input
-          placeholder="Catégorie"
+        <select
           value={newCategory}
           onChange={e => setNewCategory(e.target.value)}
           required
-          list="ingredient-categories"
-        />
-        <datalist id="ingredient-categories">
-          {categories.map(cat => <option key={cat} value={cat} />)}
-        </datalist>
+          style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.6rem', borderRadius: '0.5rem' }}
+        >
+          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+        </select>
         <select value={newUnit} onChange={e => setNewUnit(e.target.value as Unit)}>
           {units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
         </select>
@@ -146,7 +172,9 @@ export function IngredientManager({
                       <input value={editName} onChange={e => setEditName(e.target.value)} autoFocus />
                     </td>
                     <td style={{ padding: '0.75rem' }}>
-                      <input value={editCategory} onChange={e => setEditCategory(e.target.value)} />
+                      <select value={editCategory} onChange={e => setEditCategory(e.target.value)} style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.4rem 0.6rem', borderRadius: '0.4rem' }}>
+                        {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                      </select>
                     </td>
                     <td style={{ padding: '0.75rem' }}>
                       <select value={editUnit} onChange={e => setEditUnit(e.target.value as Unit)}>
@@ -190,7 +218,7 @@ export function IngredientManager({
                       Modifier
                     </button>
                     <button
-                      onClick={() => onDeleteIngredient(ing.id)}
+                      onClick={() => onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson')}
                       style={{ background: 'transparent', border: 'none', color: 'var(--danger)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontSize: '0.75rem', textDecoration: 'underline' }}
                     >
                       Supprimer

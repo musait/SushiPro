@@ -3,25 +3,46 @@ import type { Ingredient, Recipe } from './types';
 import { IngredientManager } from './components/IngredientManager';
 import { RecipeList } from './components/RecipeList';
 import { RecipeDetail } from './components/RecipeDetail';
-import { UtensilsCrossed, Package, Fish } from 'lucide-react';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal';
+import { ProportionCalculator } from './components/ProportionCalculator';
+import { UtensilsCrossed, Package, Scale, Fish } from 'lucide-react';
 
 const INITIAL_INGREDIENTS: Ingredient[] = [
-  { id: '1', name: 'Filet de Saumon frais (Label Rouge)', category: 'Poissons & Mer', unit: 'kg', purchasePrice: 24.50, purchaseQuantity: 1, supplier: 'Makassar Mer' },
-  { id: '2', name: 'Longe de Thon Albacore (Sashimi)', category: 'Poissons & Mer', unit: 'kg', purchasePrice: 32.00, purchaseQuantity: 1, supplier: 'Makassar Mer' },
+  { id: '1', name: 'Filet de Saumon frais (Label Rouge)', category: 'Poisson', unit: 'kg', purchasePrice: 24.50, purchaseQuantity: 1, supplier: 'Makassar Mer' },
+  { id: '2', name: 'Longe de Thon Albacore (Sashimi)', category: 'Poisson', unit: 'kg', purchasePrice: 32.00, purchaseQuantity: 1, supplier: 'Makassar Mer' },
   { id: '3', name: 'Riz à sushi (Nishiki)', category: 'Épicerie', unit: 'kg', purchasePrice: 3.20, purchaseQuantity: 1, supplier: 'Kio import' },
   { id: '4', name: 'Feuilles d’algue Nori (50 pcs)', category: 'Épicerie', unit: 'pièce', purchasePrice: 6.50, purchaseQuantity: 50, supplier: 'Asian Market' },
   { id: '5', name: 'Vinaigre de riz', category: 'Épicerie', unit: 'L', purchasePrice: 4.80, purchaseQuantity: 1, supplier: 'Metro' },
-  { id: '6', name: 'Avocats frais', category: 'Légumes & Herbes', unit: 'kg', purchasePrice: 5.50, purchaseQuantity: 1, supplier: 'Primeur Bio' },
+  { id: '6', name: 'Avocats frais', category: 'Fruits & Légumes', unit: 'kg', purchasePrice: 5.50, purchaseQuantity: 1, supplier: 'Primeur Bio' },
   { id: '7', name: 'Fromage frais (Philadelphia)', category: 'Épicerie', unit: 'kg', purchasePrice: 7.20, purchaseQuantity: 1, supplier: 'Metro' },
   { id: '8', name: 'Graines de sésame torréfiées', category: 'Épicerie', unit: 'kg', purchasePrice: 9.00, purchaseQuantity: 1, supplier: 'Metro' },
-  { id: '9', name: 'Barquette sushi 6/8 pièces + couvercle', category: 'Emballages & Boitage', unit: 'pièce', purchasePrice: 0.12, purchaseQuantity: 1, supplier: 'PackEO' },
+  { id: '9', name: 'Barquette sushi 6/8 pièces + couvercle', category: 'Épicerie', unit: 'pièce', purchasePrice: 0.12, purchaseQuantity: 1, supplier: 'PackEO' },
+  { id: '10', name: 'Mayonnaise', category: 'Épicerie', unit: 'kg', purchasePrice: 5.00, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '11', name: 'Sauce Sriracha', category: 'Épicerie', unit: 'kg', purchasePrice: 8.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '12', name: 'Sauce Soja Sucrée', category: 'Épicerie', unit: 'kg', purchasePrice: 6.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '13', name: '7 Épices', category: 'Épicerie', unit: 'kg', purchasePrice: 15.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '14', name: 'Sauce Soja', category: 'Épicerie', unit: 'kg', purchasePrice: 5.50, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '15', name: 'Sucre', category: 'Épicerie', unit: 'kg', purchasePrice: 1.50, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '16', name: 'Vinaigre Blanc', category: 'Épicerie', unit: 'L', purchasePrice: 2.00, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '17', name: 'Eau', category: 'Épicerie', unit: 'L', purchasePrice: 0.00, purchaseQuantity: 1, supplier: 'Robinet' },
+  { id: '18', name: 'Pâte Miso', category: 'Épicerie', unit: 'kg', purchasePrice: 10.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '19', name: 'Dashi', category: 'Épicerie', unit: 'c.à.s', purchasePrice: 12.00, purchaseQuantity: 50, supplier: 'Asian Market' },
+  { id: '20', name: 'Sel', category: 'Épicerie', unit: 'kg', purchasePrice: 1.00, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '21', name: 'Saké', category: 'Épicerie', unit: 'kg', purchasePrice: 14.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '22', name: 'Mirrin', category: 'Épicerie', unit: 'kg', purchasePrice: 9.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '23', name: 'Miel', category: 'Épicerie', unit: 'kg', purchasePrice: 8.50, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '24', name: 'Huile de Sésame', category: 'Épicerie', unit: 'kg', purchasePrice: 16.00, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '25', name: 'Mélange Sel Poivre', category: 'Épicerie', unit: 'kg', purchasePrice: 5.00, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '26', name: 'Moutarde', category: 'Épicerie', unit: 'kg', purchasePrice: 4.00, purchaseQuantity: 1, supplier: 'Metro' },
+  { id: '27', name: 'Sauce Soja Salée', category: 'Épicerie', unit: 'kg', purchasePrice: 5.50, purchaseQuantity: 1, supplier: 'Asian Market' },
+  { id: '28', name: 'Orange à jus', category: 'Fruits & Légumes', unit: 'pièce', purchasePrice: 0.40, purchaseQuantity: 1, supplier: 'Primeur' },
 ];
 
 const INITIAL_RECIPES: Recipe[] = [
   {
     id: 'r1',
     name: 'Riz à Sushi Vinaigré (Base)',
-    category: 'Sauces & Bases',
+    category: 'Entrée',
     portions: 20,
     items: [
       { id: 'i1', ingredientId: '3', quantity: 1000, unit: 'g' },
@@ -66,12 +87,122 @@ const INITIAL_RECIPES: Recipe[] = [
     marginPercentage: 75,
     isSubRecipe: false,
     createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r4',
+    name: 'Mayonnaise Épicée',
+    category: 'Sauces',
+    portions: 1,
+    items: [
+      { id: 'mi1', ingredientId: '10', quantity: 4.700, unit: 'kg' },
+      { id: 'mi2', ingredientId: '11', quantity: 0.140, unit: 'kg' },
+      { id: 'mi3', ingredientId: '12', quantity: 0.130, unit: 'kg' },
+      { id: 'mi4', ingredientId: '13', quantity: 0.055, unit: 'kg' },
+      { id: 'mi5', ingredientId: '14', quantity: 0.100, unit: 'kg' },
+    ],
+    laborCost: 1.00,
+    wastePercentage: 2,
+    marginPercentage: 70,
+    instructions: "Mélange tout les ingreduit directement dans un grand récipient à l'aide d'un fouet",
+    isSubRecipe: true,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r5',
+    name: 'Pickles "Le 1,2,3"',
+    category: 'Condiments',
+    portions: 1,
+    items: [
+      { id: 'pi1', ingredientId: '15', quantity: 1, unit: 'kg' },
+      { id: 'pi2', ingredientId: '16', quantity: 2, unit: 'kg' },
+      { id: 'pi3', ingredientId: '17', quantity: 3, unit: 'kg' },
+    ],
+    laborCost: 1.50,
+    wastePercentage: 5,
+    marginPercentage: 70,
+    instructions: "Melanger tout les ingredient dans une casserole. Remuer pour dissoudre le sucre. Mettre les legumes couper dans des sceaux. Obtenir une ebulition. Retirer du feu. Verse directement sur les legumes. Ferme directement le couvercle hermetiquement. Laisser reposer au minimum 4 heures.",
+    isSubRecipe: true,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r6',
+    name: 'Soupe Miso',
+    category: 'Entrée',
+    portions: 1,
+    items: [
+      { id: 'so1', ingredientId: '18', quantity: 0.500, unit: 'kg' },
+      { id: 'so2', ingredientId: '17', quantity: 6, unit: 'kg' },
+      { id: 'so3', ingredientId: '19', quantity: 5, unit: 'c.à.s' },
+    ],
+    laborCost: 1.00,
+    wastePercentage: 2,
+    marginPercentage: 70,
+    instructions: "Mettre tout les ingreduit sur le feu. Remue avec un fouet a feu doux. Reirer du fou une fois tout les indreduit dissous",
+    isSubRecipe: false,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r7',
+    name: 'Vinaigre de Riz pour Sushi',
+    category: 'Sauces',
+    portions: 1,
+    items: [
+      { id: 'vr1', ingredientId: '5', quantity: 10, unit: 'kg' },
+      { id: 'vr2', ingredientId: '15', quantity: 6.500, unit: 'kg' },
+      { id: 'vr3', ingredientId: '20', quantity: 0.500, unit: 'kg' },
+      { id: 'vr4', ingredientId: '21', quantity: 0.400, unit: 'kg' },
+      { id: 'vr5', ingredientId: '22', quantity: 0.400, unit: 'kg' },
+    ],
+    laborCost: 2.00,
+    wastePercentage: 2,
+    marginPercentage: 70,
+    isSubRecipe: true,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r8',
+    name: 'Marinade Salade de Chou',
+    category: 'Sauces',
+    portions: 1,
+    items: [
+      { id: 'ms1', ingredientId: '10', quantity: 1.500, unit: 'kg' },
+      { id: 'ms2', ingredientId: '23', quantity: 1.500, unit: 'kg' },
+      { id: 'ms3', ingredientId: '5', quantity: 1.500, unit: 'kg' },
+      { id: 'ms4', ingredientId: '24', quantity: 0.300, unit: 'kg' },
+      { id: 'ms5', ingredientId: '25', quantity: 0.060, unit: 'kg' },
+      { id: 'ms6', ingredientId: '26', quantity: 0.300, unit: 'kg' },
+    ],
+    laborCost: 1.50,
+    wastePercentage: 3,
+    marginPercentage: 70,
+    isSubRecipe: true,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'r9',
+    name: 'Sauce Teriyaki / Spéciale',
+    category: 'Sauces',
+    portions: 1,
+    items: [
+      { id: 'st1', ingredientId: '27', quantity: 5, unit: 'kg' },
+      { id: 'st2', ingredientId: '15', quantity: 10, unit: 'kg' },
+      { id: 'st3', ingredientId: '28', quantity: 8, unit: 'pièce' },
+      { id: 'st4', ingredientId: '19', quantity: 3, unit: 'c.à.s' },
+      { id: 'st5', ingredientId: '21', quantity: 0.500, unit: 'kg' },
+      { id: 'st6', ingredientId: '22', quantity: 0.500, unit: 'kg' },
+    ],
+    laborCost: 2.00,
+    wastePercentage: 3,
+    marginPercentage: 70,
+    isSubRecipe: true,
+    createdAt: new Date().toISOString(),
   }
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients'>('recipes');
+  const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients' | 'proportions'>('recipes');
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+  const [proportionInitialRecipeId, setProportionInitialRecipeId] = useState<string | undefined>(undefined);
 
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => {
     const saved = localStorage.getItem('sushi_how_much_ingredients');
@@ -108,12 +239,27 @@ export function App() {
     setIngredients(prev => [...prev, ...formatted]);
   };
 
+  const [deleteModal, setDeleteModal] = useState<{
+    isOpen: boolean;
+    name: string;
+    itemType: 'ingrédient' | 'poisson' | 'recette' | 'roll';
+    onConfirm: () => void;
+  } | null>(null);
+
   const handleUpdateIngredient = (updated: Ingredient) => {
     setIngredients(ingredients.map(ing => ing.id === updated.id ? updated : ing));
   };
 
-  const handleDeleteIngredient = (id: string) => {
-    setIngredients(ingredients.filter(ing => ing.id !== id));
+  const requestDeleteIngredient = (id: string, name: string, isFish: boolean) => {
+    setDeleteModal({
+      isOpen: true,
+      name,
+      itemType: isFish ? 'poisson' : 'ingrédient',
+      onConfirm: () => {
+        setIngredients(ingredients.filter(ing => ing.id !== id));
+        setDeleteModal(null);
+      },
+    });
   };
 
   const handleAddRecipe = (newRec: Omit<Recipe, 'id' | 'createdAt'>) => {
@@ -123,7 +269,6 @@ export function App() {
       createdAt: new Date().toISOString(),
     };
     setRecipes([...recipes, recipe]);
-    setSelectedRecipe(recipe);
   };
 
   const handleUpdateRecipe = (updated: Recipe) => {
@@ -131,11 +276,19 @@ export function App() {
     setSelectedRecipe(updated);
   };
 
-  const handleDeleteRecipe = (id: string) => {
-    setRecipes(recipes.filter(rec => rec.id !== id));
-    if (selectedRecipe?.id === id) {
-      setSelectedRecipe(null);
-    }
+  const requestDeleteRecipe = (id: string, name: string, isRoll: boolean) => {
+    setDeleteModal({
+      isOpen: true,
+      name,
+      itemType: isRoll ? 'roll' : 'recette',
+      onConfirm: () => {
+        setRecipes(recipes.filter(rec => rec.id !== id));
+        if (selectedRecipe?.id === id) {
+          setSelectedRecipe(null);
+        }
+        setDeleteModal(null);
+      },
+    });
   };
 
   return (
@@ -156,16 +309,22 @@ export function App() {
 
           <nav style={{ display: 'flex', gap: '0.5rem' }}>
             <button
-              onClick={() => { setSelectedRecipe(null); setActiveTab('recipes'); }}
+              onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('recipes'); }}
               className={`tab-btn ${activeTab === 'recipes' && !selectedRecipe ? 'active' : ''}`}
             >
               <UtensilsCrossed size={16} /> Recettes & Rolls
             </button>
             <button
-              onClick={() => { setSelectedRecipe(null); setActiveTab('ingredients'); }}
+              onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('ingredients'); }}
               className={`tab-btn ${activeTab === 'ingredients' && !selectedRecipe ? 'active' : ''}`}
             >
               <Package size={16} /> Ingrédients & Poissons
+            </button>
+            <button
+              onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('proportions'); }}
+              className={`tab-btn ${activeTab === 'proportions' && !selectedRecipe ? 'active' : ''}`}
+            >
+              <Scale size={16} /> Calcul de Proportions
             </button>
           </nav>
         </div>
@@ -175,39 +334,62 @@ export function App() {
         {selectedRecipe ? (
           <div className="card">
             <RecipeDetail
-              recipe={selectedRecipe}
-              ingredients={ingredients}
-              recipes={recipes}
-              onBack={() => setSelectedRecipe(null)}
-              onUpdateRecipe={handleUpdateRecipe}
-              onDeleteRecipe={handleDeleteRecipe}
-              onAddIngredient={handleAddIngredient}
-              onUpdateIngredient={handleUpdateIngredient}
-              onSelectSubRecipe={(subRecipe) => setSelectedRecipe(subRecipe)}
-            />
-          </div>
-        ) : (
-          <div>
-            {activeTab === 'recipes' ? (
-              <RecipeList
+                recipe={selectedRecipe}
+                ingredients={ingredients}
                 recipes={recipes}
-                ingredients={ingredients}
-                onAddRecipe={handleAddRecipe}
-                onDeleteRecipe={handleDeleteRecipe}
-                onSelectRecipe={setSelectedRecipe}
-              />
-            ) : (
-              <IngredientManager
-                ingredients={ingredients}
+                onBack={() => setSelectedRecipe(null)}
+                onUpdateRecipe={handleUpdateRecipe}
+                onDeleteRecipe={requestDeleteRecipe}
                 onAddIngredient={handleAddIngredient}
-                onAddMultipleIngredients={handleAddMultipleIngredients}
                 onUpdateIngredient={handleUpdateIngredient}
-                onDeleteIngredient={handleDeleteIngredient}
+                onSelectSubRecipe={(subRecipe) => setSelectedRecipe(subRecipe)}
+                onOpenProportions={() => {
+                  const recId = selectedRecipe.id;
+                  setSelectedRecipe(null);
+                  setProportionInitialRecipeId(recId);
+                  setActiveTab('proportions');
+                }}
               />
-            )}
-          </div>
+            </div>
+          ) : (
+            <div>
+              {activeTab === 'recipes' ? (
+                <RecipeList
+                  recipes={recipes}
+                  ingredients={ingredients}
+                  onAddRecipe={handleAddRecipe}
+                  onDeleteRecipe={requestDeleteRecipe}
+                  onSelectRecipe={setSelectedRecipe}
+                />
+              ) : activeTab === 'ingredients' ? (
+                <IngredientManager
+                  ingredients={ingredients}
+                  onAddIngredient={handleAddIngredient}
+                  onAddMultipleIngredients={handleAddMultipleIngredients}
+                  onUpdateIngredient={handleUpdateIngredient}
+                  onDeleteIngredient={requestDeleteIngredient}
+                />
+              ) : (
+                <ProportionCalculator
+                  recipes={recipes}
+                  ingredients={ingredients}
+                  onUpdateRecipe={handleUpdateRecipe}
+                  initialRecipeId={proportionInitialRecipeId}
+                />
+              )}
+            </div>
+          )}
+        </main>
+
+        {deleteModal && (
+          <DeleteConfirmModal
+            isOpen={deleteModal.isOpen}
+            itemName={deleteModal.name}
+            itemType={deleteModal.itemType}
+            onConfirm={deleteModal.onConfirm}
+            onCancel={() => setDeleteModal(null)}
+          />
         )}
-      </main>
 
       <footer style={{ borderTop: '1px solid #27272a', padding: '1.5rem', textAlign: 'center', fontSize: '0.75rem', color: '#71717a' }}>
         SushiCost Pro • Optimisez vos marges sur le saumon, le thon et vos plateaux de sushis

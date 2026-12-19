@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Ingredient, Recipe } from '../types';
 import { calculateRecipeTotals } from '../utils/calculator';
 import { Plus } from 'lucide-react';
@@ -7,7 +7,7 @@ interface RecipeListProps {
   recipes: Recipe[];
   ingredients: Ingredient[];
   onAddRecipe: (rec: Omit<Recipe, 'id' | 'createdAt'>) => void;
-  onDeleteRecipe: (id: string) => void;
+  onDeleteRecipe: (id: string, name: string, isRoll: boolean) => void;
   onSelectRecipe: (recipe: Recipe) => void;
 }
 
@@ -19,11 +19,13 @@ export function RecipeList({
   onSelectRecipe,
 }: RecipeListProps) {
   const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState('');
-  const [newPortions, setNewPortions] = useState('');
+  const [newCategory, setNewCategory] = useState('Plats');
+  const [newPortions, setNewPortions] = useState('1');
   const [newLaborCost, setNewLaborCost] = useState('');
   const [newWaste, setNewWaste] = useState('');
   const [newMargin, setNewMargin] = useState('');
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,8 +39,8 @@ export function RecipeList({
       marginPercentage: parseFloat(newMargin) || 0,
     });
     setNewName('');
-    setNewCategory('');
-    setNewPortions('');
+    setNewCategory('Plats');
+    setNewPortions('1');
     setNewLaborCost('');
     setNewWaste('');
     setNewMargin('');
@@ -49,7 +51,8 @@ export function RecipeList({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h2 style={{ fontSize: '1.125rem' }}>Recettes & Rolls</h2>
         <button
-          style={{ background: 'var(--accent)', border: 'none', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+          onClick={() => nameInputRef.current?.focus()}
+          style={{ background: 'var(--accent)', border: 'none', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
         >
           <Plus size={16} /> Nouvelle recette
         </button>
@@ -57,23 +60,25 @@ export function RecipeList({
 
       <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem', background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
         <input
+          ref={nameInputRef}
           placeholder="Nom de la recette"
           value={newName}
           onChange={e => setNewName(e.target.value)}
           required
         />
-        <input
-          placeholder="Catégorie"
+        <select
           value={newCategory}
           onChange={e => setNewCategory(e.target.value)}
           required
-        />
+          style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.6rem', borderRadius: '0.5rem' }}
+        >
+          {['Entrée', 'Plats', 'Dessert', 'Recette', 'Sauces', 'Condiments'].map(cat => <option key={cat} value={cat}>{cat}</option>)}
+        </select>
         <input
           type="number"
           placeholder="Portions"
           value={newPortions}
           onChange={e => setNewPortions(e.target.value)}
-          required
         />
         <input
           type="number"
@@ -124,7 +129,7 @@ export function RecipeList({
                   <td style={{ padding: '0.75rem', color: 'var(--success)', fontWeight: 600 }}>{totals.recommendedPriceTTC.toFixed(2)} €</td>
                   <td style={{ padding: '0.75rem' }}>
                     <button
-                      onClick={e => { e.stopPropagation(); onDeleteRecipe(recipe.id); }}
+                      onClick={e => { e.stopPropagation(); onDeleteRecipe(recipe.id, recipe.name, recipe.name.toLowerCase().includes('roll')); }}
                       style={{ background: 'transparent', border: 'none', color: 'var(--danger)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontSize: '0.75rem', textDecoration: 'underline' }}
                     >
                       Supprimer

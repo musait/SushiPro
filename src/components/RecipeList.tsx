@@ -115,7 +115,7 @@ export function RecipeList({
               const totals = calculateRecipeTotals(recipe, ingredients, recipes);
               return (
                 <tr key={recipe.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '0.75rem', fontWeight: 500, cursor: 'pointer', onClick: () => onSelectRecipe(recipe) }}>
+                  <td style={{ padding: '0.75rem', fontWeight: 500, cursor: 'pointer' }} onClick={() => onSelectRecipe(recipe)}>
                     {recipe.name}
                   </td>
                   <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{recipe.category}</td>

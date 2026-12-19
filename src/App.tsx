@@ -180,6 +180,7 @@ export function App() {
               recipes={recipes}
               onBack={() => setSelectedRecipe(null)}
               onUpdateRecipe={handleUpdateRecipe}
+              onDeleteRecipe={handleDeleteRecipe}
               onAddIngredient={handleAddIngredient}
               onUpdateIngredient={handleUpdateIngredient}
               onSelectSubRecipe={(subRecipe) => setSelectedRecipe(subRecipe)}

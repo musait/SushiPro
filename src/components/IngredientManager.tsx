@@ -4,6 +4,7 @@ import type { Ingredient, Unit } from '../types';
 interface IngredientManagerProps {
   ingredients: Ingredient[];
   onAddIngredient: (ing: Omit<Ingredient, 'id'>) => void;
+  onAddMultipleIngredients?: (newIngs: Omit<Ingredient, 'id'>[]) => void;
   onUpdateIngredient: (ing: Ingredient) => void;
   onDeleteIngredient: (id: string) => void;
 }

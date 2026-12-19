@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Ingredient, Recipe } from '../types';
-import { calculateRecipeTotals } from '../utils/calculator';
+import { calculateRecipeTotals, calculateSubRecipeTotalWeight } from '../utils/calculator';
 import { ArrowLeft, Edit2 } from 'lucide-react';
 
 interface RecipeDetailProps {
@@ -10,6 +10,8 @@ interface RecipeDetailProps {
   onBack: () => void;
   onUpdateRecipe: (rec: Recipe) => void;
   onDeleteRecipe: (id: string) => void;
+  onAddIngredient?: (newIng: Omit<Ingredient, 'id'>) => Ingredient;
+  onUpdateIngredient?: (updated: Ingredient) => void;
   onSelectSubRecipe: (subRecipe: Recipe) => void;
 }
 

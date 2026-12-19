@@ -6,6 +6,7 @@ import { RecipeDetail } from './components/RecipeDetail';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { ProportionCalculator } from './components/ProportionCalculator';
 import { UtensilsCrossed, Package, Scale, Fish } from 'lucide-react';
+import { supabase } from './lib/supabase';
 
 const INITIAL_INGREDIENTS: Ingredient[] = [
   { id: '1', name: 'Filet de Saumon frais (Label Rouge)', category: 'Poisson', unit: 'kg', purchasePrice: 24.50, purchaseQuantity: 1, supplier: 'Makassar Mer' },
@@ -214,6 +215,59 @@ export function App() {
     return saved ? JSON.parse(saved) : INITIAL_RECIPES;
   });
 
+  // Fetch from Supabase on mount
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const { data: ingData, error: ingError } = await supabase.from('ingredients').select('*');
+        if (!ingError && ingData && ingData.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mappedIngredients: Ingredient[] = ingData.map((i: any) => ({
+            id: i.id,
+            name: i.name,
+            category: i.category,
+            unit: i.unit,
+            purchasePrice: i.purchase_price,
+            purchaseQuantity: i.purchase_quantity,
+            supplier: i.supplier,
+            notes: i.notes,
+            isSubRecipe: i.is_sub_recipe,
+            recipeId: i.recipe_id,
+          }));
+          setIngredients(mappedIngredients);
+        }
+
+        const { data: recData, error: recError } = await supabase.from('recipes').select('*, recipe_items(*)');
+        if (!recError && recData && recData.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mappedRecipes: Recipe[] = recData.map((r: any) => ({
+            id: r.id,
+            name: r.name,
+            category: r.category,
+            portions: r.portions,
+            laborCost: r.labor_cost,
+            wastePercentage: r.waste_percentage,
+            marginPercentage: r.margin_percentage,
+            instructions: r.instructions,
+            isSubRecipe: r.is_sub_recipe,
+            createdAt: r.created_at,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            items: (r.recipe_items || []).map((item: any) => ({
+              id: item.id,
+              ingredientId: item.ingredient_id,
+              quantity: item.quantity,
+              unit: item.unit,
+            })),
+          }));
+          setRecipes(mappedRecipes);
+        }
+      } catch (err) {
+        console.warn('Could not load from Supabase, using local fallback:', err);
+      }
+    }
+    loadData();
+  }, []);
+
   useEffect(() => {
     localStorage.setItem('sushi_how_much_ingredients', JSON.stringify(ingredients));
   }, [ingredients]);
@@ -228,6 +282,23 @@ export function App() {
       id: Math.random().toString(36).substr(2, 9),
     };
     setIngredients(prev => [...prev, ingredient]);
+
+    // Sync to Supabase
+    supabase.from('ingredients').insert({
+      id: ingredient.id,
+      name: ingredient.name,
+      category: ingredient.category,
+      unit: ingredient.unit,
+      purchase_price: ingredient.purchasePrice,
+      purchase_quantity: ingredient.purchaseQuantity,
+      supplier: ingredient.supplier,
+      notes: ingredient.notes,
+      is_sub_recipe: ingredient.isSubRecipe,
+      recipe_id: ingredient.recipeId,
+    }).then(({ error }) => {
+      if (error) console.error('Error inserting ingredient to Supabase:', error);
+    });
+
     return ingredient;
   };
 
@@ -237,6 +308,23 @@ export function App() {
       id: Math.random().toString(36).substr(2, 9),
     }));
     setIngredients(prev => [...prev, ...formatted]);
+
+    // Sync to Supabase
+    const rows = formatted.map(ingredient => ({
+      id: ingredient.id,
+      name: ingredient.name,
+      category: ingredient.category,
+      unit: ingredient.unit,
+      purchase_price: ingredient.purchasePrice,
+      purchase_quantity: ingredient.purchaseQuantity,
+      supplier: ingredient.supplier,
+      notes: ingredient.notes,
+      is_sub_recipe: ingredient.isSubRecipe,
+      recipe_id: ingredient.recipeId,
+    }));
+    supabase.from('ingredients').insert(rows).then(({ error }) => {
+      if (error) console.error('Error inserting multiple ingredients to Supabase:', error);
+    });
   };
 
   const [deleteModal, setDeleteModal] = useState<{
@@ -248,6 +336,20 @@ export function App() {
 
   const handleUpdateIngredient = (updated: Ingredient) => {
     setIngredients(ingredients.map(ing => ing.id === updated.id ? updated : ing));
+
+    supabase.from('ingredients').update({
+      name: updated.name,
+      category: updated.category,
+      unit: updated.unit,
+      purchase_price: updated.purchasePrice,
+      purchase_quantity: updated.purchaseQuantity,
+      supplier: updated.supplier,
+      notes: updated.notes,
+      is_sub_recipe: updated.isSubRecipe,
+      recipe_id: updated.recipeId,
+    }).eq('id', updated.id).then(({ error }) => {
+      if (error) console.error('Error updating ingredient in Supabase:', error);
+    });
   };
 
   const requestDeleteIngredient = (id: string, name: string, isFish: boolean) => {
@@ -258,6 +360,10 @@ export function App() {
       onConfirm: () => {
         setIngredients(ingredients.filter(ing => ing.id !== id));
         setDeleteModal(null);
+
+        supabase.from('ingredients').delete().eq('id', id).then(({ error }) => {
+          if (error) console.error('Error deleting ingredient from Supabase:', error);
+        });
       },
     });
   };
@@ -269,11 +375,70 @@ export function App() {
       createdAt: new Date().toISOString(),
     };
     setRecipes([...recipes, recipe]);
+
+    // Sync recipe and items to Supabase
+    supabase.from('recipes').insert({
+      id: recipe.id,
+      name: recipe.name,
+      category: recipe.category,
+      portions: recipe.portions,
+      labor_cost: recipe.laborCost,
+      waste_percentage: recipe.wastePercentage,
+      margin_percentage: recipe.marginPercentage,
+      instructions: recipe.instructions,
+      is_sub_recipe: recipe.isSubRecipe,
+      created_at: recipe.createdAt,
+    }).then(({ error }) => {
+      if (error) {
+        console.error('Error inserting recipe to Supabase:', error);
+        return;
+      }
+      if (recipe.items && recipe.items.length > 0) {
+        const itemRows = recipe.items.map(item => ({
+          id: item.id,
+          recipe_id: recipe.id,
+          ingredient_id: item.ingredientId,
+          quantity: item.quantity,
+          unit: item.unit,
+        }));
+        supabase.from('recipe_items').insert(itemRows).then(({ error: itemError }) => {
+          if (itemError) console.error('Error inserting recipe items to Supabase:', itemError);
+        });
+      }
+    });
   };
 
   const handleUpdateRecipe = (updated: Recipe) => {
     setRecipes(recipes.map(rec => rec.id === updated.id ? updated : rec));
     setSelectedRecipe(updated);
+
+    supabase.from('recipes').update({
+      name: updated.name,
+      category: updated.category,
+      portions: updated.portions,
+      labor_cost: updated.laborCost,
+      waste_percentage: updated.wastePercentage,
+      margin_percentage: updated.marginPercentage,
+      instructions: updated.instructions,
+      is_sub_recipe: updated.isSubRecipe,
+    }).eq('id', updated.id).then(async ({ error }) => {
+      if (error) {
+        console.error('Error updating recipe in Supabase:', error);
+        return;
+      }
+      // Replace recipe items: delete existing then insert new
+      await supabase.from('recipe_items').delete().eq('recipe_id', updated.id);
+      if (updated.items && updated.items.length > 0) {
+        const itemRows = updated.items.map(item => ({
+          id: item.id,
+          recipe_id: updated.id,
+          ingredient_id: item.ingredientId,
+          quantity: item.quantity,
+          unit: item.unit,
+        }));
+        await supabase.from('recipe_items').insert(itemRows);
+      }
+    });
   };
 
   const requestDeleteRecipe = (id: string, name: string, isRoll: boolean) => {
@@ -287,6 +452,10 @@ export function App() {
           setSelectedRecipe(null);
         }
         setDeleteModal(null);
+
+        supabase.from('recipes').delete().eq('id', id).then(({ error }) => {
+          if (error) console.error('Error deleting recipe from Supabase:', error);
+        });
       },
     });
   };

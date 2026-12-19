@@ -73,10 +73,10 @@ export function RecipeDetail({
     ? ingredients.filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : [];
   const filteredSubRecipes = (itemFilter === 'all' || itemFilter === 'subRecipe')
-    ? recipes.filter(r => r.isSubRecipe && r.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? recipes.filter(r => (r.isSubRecipe || r.category === 'Recette') && r.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : [];
 
-  const exactMatchExists = [...ingredients, ...recipes.filter(r => r.isSubRecipe)].some(
+  const exactMatchExists = [...ingredients, ...recipes.filter(r => r.isSubRecipe || r.category === 'Recette')].some(
     item => item.name.toLowerCase() === searchQuery.trim().toLowerCase()
   );
 

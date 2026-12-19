@@ -147,7 +147,7 @@ export function ProportionCalculator({
           >
             {recipes.map(r => (
               <option key={r.id} value={r.id}>
-                {r.name} ({r.portions} {r.portions > 1 ? 'portions' : 'portion'})
+                {r.name}
               </option>
             ))}
           </select>
@@ -217,26 +217,6 @@ export function ProportionCalculator({
         </div>
       </div>
 
-      {/* Scaled Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Coût Ingrédients (Lot)</div>
-          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{scaledTotals.ingredientsCost.toFixed(2)} €</div>
-        </div>
-        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Coût Total (Lot)</div>
-          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{scaledTotals.totalCost.toFixed(2)} €</div>
-        </div>
-        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Portions Estimées</div>
-          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{Math.round(selectedRecipe.portions * multiplier)} parts</div>
-        </div>
-        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Prix Vente TTC Conseillé</div>
-          <div style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--success)' }}>{scaledTotals.recommendedPriceTTC.toFixed(2)} €</div>
-        </div>
-      </div>
-
       {/* Composition Table with Scaled Proportions */}
       <div className="card" style={{ padding: '0', overflow: 'hidden', marginBottom: '1.5rem' }}>
         <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -301,6 +281,26 @@ export function ProportionCalculator({
               })}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Scaled Summary Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Coût Ingrédients (Lot)</div>
+          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{scaledTotals.ingredientsCost.toFixed(2)} €</div>
+        </div>
+        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Coût Total (Lot)</div>
+          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{scaledTotals.totalCost.toFixed(2)} €</div>
+        </div>
+        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Portions Estimées</div>
+          <div style={{ fontSize: '1.125rem', fontWeight: 600 }}>{Math.round(selectedRecipe.portions * multiplier)} parts</div>
+        </div>
+        <div style={{ background: 'var(--surface)', padding: '1rem', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Prix Vente TTC Conseillé</div>
+          <div style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--success)' }}>{scaledTotals.recommendedPriceTTC.toFixed(2)} €</div>
         </div>
       </div>
 

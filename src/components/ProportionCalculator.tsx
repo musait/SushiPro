@@ -16,14 +16,10 @@ export function ProportionCalculator({
   onUpdateRecipe,
   initialRecipeId,
 }: ProportionCalculatorProps) {
-  const subRecipes = useMemo(() => {
-    return recipes.filter(r => r.isSubRecipe || r.category === 'Recette');
-  }, [recipes]);
-
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>(
     initialRecipeId && recipes.some(r => r.id === initialRecipeId)
       ? initialRecipeId
-      : subRecipes[0]?.id || recipes[0]?.id || ''
+      : recipes[0]?.id || ''
   );
 
   const selectedRecipe = recipes.find(r => r.id === selectedRecipeId);
@@ -149,7 +145,7 @@ export function ProportionCalculator({
             onChange={e => handleRecipeChange(e.target.value)}
             style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontWeight: 600 }}
           >
-            {subRecipes.map(r => (
+            {recipes.map(r => (
               <option key={r.id} value={r.id}>
                 {r.name} ({r.portions} {r.portions > 1 ? 'portions' : 'portion'})
               </option>

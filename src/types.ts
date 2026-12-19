@@ -15,7 +15,8 @@ export interface Ingredient {
 
 export interface RecipeItem {
   id: string;
-  ingredientId: string;
+  ingredientId?: string;
+  subRecipeId?: string;
   quantity: number;
   unit: Unit;
 }

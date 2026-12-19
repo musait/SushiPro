@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { Ingredient, Recipe, Unit } from '../types';
-import { calculateRecipeTotals, calculateSubRecipeTotalWeight } from '../utils/calculator';
+import { calculateRecipeTotals, calculateSubRecipeTotalWeight, calculateRecipeItemCost } from '../utils/calculator';
 import { ArrowLeft, Edit2, Search, Plus, Scale } from 'lucide-react';
 
 interface RecipeDetailProps {
@@ -73,16 +73,17 @@ export function RecipeDetail({
     ? ingredients.filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : [];
   const filteredSubRecipes = (itemFilter === 'all' || itemFilter === 'subRecipe')
-    ? recipes.filter(r => (r.isSubRecipe || r.category === 'Recette') && r.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? recipes.filter(r => r.id !== recipe.id && (r.isSubRecipe || r.category === 'Recette') && r.name.toLowerCase().includes(searchQuery.toLowerCase()))
     : [];
 
-  const exactMatchExists = [...ingredients, ...recipes.filter(r => r.isSubRecipe || r.category === 'Recette')].some(
+  const exactMatchExists = [...ingredients, ...recipes.filter(r => r.id !== recipe.id && (r.isSubRecipe || r.category === 'Recette'))].some(
     item => item.name.toLowerCase() === searchQuery.trim().toLowerCase()
   );
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
     let targetId = selectedId;
+    let isSubRecipeTarget = false;
 
     if (isCreatingNew) {
       if (!searchQuery.trim()) return;
@@ -94,6 +95,9 @@ export function RecipeDetail({
         purchaseQuantity: parseFloat(newPurchaseQty) || 1,
       });
       targetId = created.id;
+      isSubRecipeTarget = false;
+    } else {
+      isSubRecipeTarget = recipes.some(r => r.id === targetId);
     }
 
     if (!targetId) return;
@@ -102,7 +106,7 @@ export function RecipeDetail({
 
     const newItem = {
       id: Math.random().toString(36).substr(2, 9),
-      ingredientId: targetId,
+      ...(isSubRecipeTarget ? { subRecipeId: targetId } : { ingredientId: targetId }),
       quantity: qty,
       unit: addUnit,
     };
@@ -240,13 +244,18 @@ export function RecipeDetail({
           </thead>
           <tbody>
             {recipe.items.map(item => {
-              const ingredient = ingredients.find(i => i.id === item.ingredientId);
-              const subRecipe = recipes.find(r => r.id === item.ingredientId);
-              const itemCost = ingredient
-                ? item.quantity * (ingredient.purchasePrice / ingredient.purchaseQuantity)
-                : subRecipe
-                ? calculateRecipeTotals(subRecipe, ingredients, recipes).totalCost *
-                  (item.quantity / calculateSubRecipeTotalWeight(subRecipe, ingredients))
+              const ingredient = item.ingredientId ? ingredients.find(i => i.id === item.ingredientId) : undefined;
+              const subRecipe = recipes.find(r => r.id === item.subRecipeId) || (item.ingredientId ? recipes.find(r => r.id === item.ingredientId) : undefined);
+              const itemCost = item.subRecipeId || subRecipe
+                ? (() => {
+                    const sr = subRecipe || recipes.find(r => r.id === item.subRecipeId);
+                    if (!sr) return 0;
+                    const subTotals = calculateRecipeTotals(sr, ingredients, recipes);
+                    const subWeight = calculateSubRecipeTotalWeight(sr, ingredients, recipes);
+                    return subWeight > 0 ? subTotals.totalCost * (item.quantity / subWeight) : 0;
+                  })()
+                : ingredient
+                ? calculateRecipeItemCost(item.quantity, item.unit, ingredient)
                 : 0;
               const isEditingItem = editingItemId === item.id;
 

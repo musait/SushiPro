@@ -44,14 +44,45 @@ export function calculateRecipeItemCost(itemQuantity: number, itemUnit: Unit, in
   return itemStd.amount * pricePerUnit;
 }
 
-export function calculateSubRecipeTotalWeight(recipe: Recipe, allIngredients: Ingredient[]): number {
+export function calculateSubRecipeTotalWeight(
+  recipe: Recipe, 
+  allIngredients: Ingredient[], 
+  allRecipes: Recipe[] = [], 
+  visited: Set<string> = new Set()
+): number {
+  if (visited.has(recipe.id)) return 0;
+  const newVisited = new Set(visited);
+  newVisited.add(recipe.id);
+
   let totalWeight = 0;
   recipe.items.forEach(item => {
-    const ingredient = allIngredients.find(ing => ing.id === item.ingredientId);
-    if (ingredient) {
-      const std = convertToStandardUnit(item.quantity, item.unit);
-      if (std.standardUnit === 'g' || std.standardUnit === 'ml') {
-        totalWeight += std.amount;
+    if (item.subRecipeId) {
+      const subRecipe = allRecipes.find(r => r.id === item.subRecipeId);
+      if (subRecipe) {
+        calculateSubRecipeTotalWeight(subRecipe, allIngredients, allRecipes, newVisited);
+        const std = convertToStandardUnit(item.quantity, item.unit);
+        if (std.standardUnit === 'g' || std.standardUnit === 'ml') {
+          totalWeight += std.amount;
+        }
+      }
+    } else if (item.ingredientId) {
+      const ingredient = allIngredients.find(ing => ing.id === item.ingredientId);
+      if (ingredient) {
+        if (ingredient.isSubRecipe && ingredient.recipeId) {
+          const subRecipe = allRecipes.find(r => r.id === ingredient.recipeId);
+          if (subRecipe) {
+            calculateSubRecipeTotalWeight(subRecipe, allIngredients, allRecipes, newVisited);
+            const std = convertToStandardUnit(item.quantity, item.unit);
+            if (std.standardUnit === 'g' || std.standardUnit === 'ml') {
+              totalWeight += std.amount;
+            }
+          }
+        } else {
+          const std = convertToStandardUnit(item.quantity, item.unit);
+          if (std.standardUnit === 'g' || std.standardUnit === 'ml') {
+            totalWeight += std.amount;
+          }
+        }
       }
     }
   });
@@ -61,7 +92,8 @@ export function calculateSubRecipeTotalWeight(recipe: Recipe, allIngredients: In
 export function calculateRecipeTotals(
   recipe: Recipe, 
   allIngredients: Ingredient[], 
-  allRecipes: Recipe[]
+  allRecipes: Recipe[],
+  visited: Set<string> = new Set()
 ): {
   ingredientsCost: number;
   totalCostBeforeLabor: number;
@@ -70,38 +102,64 @@ export function calculateRecipeTotals(
   recommendedPriceTTC: number;
   pricePerPortion: number;
 } {
+  if (visited.has(recipe.id)) {
+    return {
+      ingredientsCost: 0,
+      totalCostBeforeLabor: 0,
+      totalCost: 0,
+      costPerPortion: 0,
+      recommendedPriceTTC: 0,
+      pricePerPortion: 0
+    };
+  }
+
+  const newVisited = new Set(visited);
+  newVisited.add(recipe.id);
+
   let ingredientsCost = 0;
 
   recipe.items.forEach(item => {
-    const ingredient = allIngredients.find(ing => ing.id === item.ingredientId);
-    if (ingredient) {
-      if (ingredient.isSubRecipe && ingredient.recipeId) {
-        const subRecipe = allRecipes.find(r => r.id === ingredient.recipeId);
-        if (subRecipe) {
-          const subTotals = calculateRecipeTotals(subRecipe, allIngredients, allRecipes);
-          const subWeight = calculateSubRecipeTotalWeight(subRecipe, allIngredients);
+    if (item.subRecipeId) {
+      const subRecipe = allRecipes.find(r => r.id === item.subRecipeId);
+      if (subRecipe) {
+        const subTotals = calculateRecipeTotals(subRecipe, allIngredients, allRecipes, newVisited);
+        const subWeight = calculateSubRecipeTotalWeight(subRecipe, allIngredients, allRecipes, newVisited);
+        const costPerGram = subWeight > 0 ? subTotals.totalCost / subWeight : 0;
+        
+        const itemStd = convertToStandardUnit(item.quantity, item.unit);
+        ingredientsCost += itemStd.amount * costPerGram;
+      }
+    } else if (item.ingredientId) {
+      const ingredient = allIngredients.find(ing => ing.id === item.ingredientId);
+      if (ingredient) {
+        if (ingredient.isSubRecipe && ingredient.recipeId) {
+          const subRecipe = allRecipes.find(r => r.id === ingredient.recipeId);
+          if (subRecipe) {
+            const subTotals = calculateRecipeTotals(subRecipe, allIngredients, allRecipes, newVisited);
+            const subWeight = calculateSubRecipeTotalWeight(subRecipe, allIngredients, allRecipes, newVisited);
+            const costPerGram = subWeight > 0 ? subTotals.totalCost / subWeight : 0;
+            
+            const itemStd = convertToStandardUnit(item.quantity, item.unit);
+            ingredientsCost += itemStd.amount * costPerGram;
+          }
+        } else {
+          const itemStd = convertToStandardUnit(item.quantity, item.unit);
+          const purchaseStd = convertToStandardUnit(ingredient.purchaseQuantity, ingredient.unit);
+          if (purchaseStd.amount > 0) {
+            const pricePerUnit = ingredient.purchasePrice / purchaseStd.amount;
+            ingredientsCost += itemStd.amount * pricePerUnit;
+          }
+        }
+      } else {
+        const subRecipeDirect = allRecipes.find(r => r.id === item.ingredientId);
+        if (subRecipeDirect) {
+          const subTotals = calculateRecipeTotals(subRecipeDirect, allIngredients, allRecipes, newVisited);
+          const subWeight = calculateSubRecipeTotalWeight(subRecipeDirect, allIngredients, allRecipes, newVisited);
           const costPerGram = subWeight > 0 ? subTotals.totalCost / subWeight : 0;
           
           const itemStd = convertToStandardUnit(item.quantity, item.unit);
           ingredientsCost += itemStd.amount * costPerGram;
         }
-      } else {
-        const itemStd = convertToStandardUnit(item.quantity, item.unit);
-        const purchaseStd = convertToStandardUnit(ingredient.purchaseQuantity, ingredient.unit);
-        if (purchaseStd.amount > 0) {
-          const pricePerUnit = ingredient.purchasePrice / purchaseStd.amount;
-          ingredientsCost += itemStd.amount * pricePerUnit;
-        }
-      }
-    } else {
-      const subRecipeDirect = allRecipes.find(r => r.id === item.ingredientId);
-      if (subRecipeDirect) {
-        const subTotals = calculateRecipeTotals(subRecipeDirect, allIngredients, allRecipes);
-        const subWeight = calculateSubRecipeTotalWeight(subRecipeDirect, allIngredients);
-        const costPerGram = subWeight > 0 ? subTotals.totalCost / subWeight : 0;
-        
-        const itemStd = convertToStandardUnit(item.quantity, item.unit);
-        ingredientsCost += itemStd.amount * costPerGram;
       }
     }
   });

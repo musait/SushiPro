@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import type { Ingredient, Unit } from '../types';
 import { InvoiceScanner } from './InvoiceScanner';
 import { Scan } from 'lucide-react';
@@ -35,8 +35,6 @@ export function IngredientManager({
   const [newSupplier, setNewSupplier] = useState('');
 
   const [showScanner, setShowScanner] = useState(false);
-  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
-  const pressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const units: { value: Unit; label: string }[] = [
     { value: 'g', label: 'g' },
@@ -92,19 +90,7 @@ export function IngredientManager({
     }
   };
 
-  const handleStart = (id: string) => {
-    if (editingId) return;
-    pressTimerRef.current = setTimeout(() => {
-      setActionMenuId(id);
-    }, 500); // 500ms long press
-  };
 
-  const handleEnd = () => {
-    if (pressTimerRef.current) {
-      clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-  };
 
   return (
     <div>
@@ -170,7 +156,6 @@ export function IngredientManager({
       <div className="ingredients-grid">
         {ingredients.map(ing => {
           const isEditing = editingId === ing.id;
-          const isMenuOpen = actionMenuId === ing.id;
 
           if (isEditing) {
             return (
@@ -215,11 +200,6 @@ export function IngredientManager({
           return (
             <div
               key={ing.id}
-              onMouseDown={() => handleStart(ing.id)}
-              onMouseUp={handleEnd}
-              onMouseLeave={handleEnd}
-              onTouchStart={() => handleStart(ing.id)}
-              onTouchEnd={handleEnd}
               style={{
                 background: 'var(--surface)',
                 border: '1px solid var(--border)',
@@ -230,8 +210,6 @@ export function IngredientManager({
                 justifyContent: 'space-between',
                 gap: '0.75rem',
                 position: 'relative',
-                userSelect: 'none',
-                cursor: 'pointer',
                 minHeight: '130px',
               }}
             >
@@ -253,94 +231,31 @@ export function IngredientManager({
                 )}
               </div>
 
-              <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', opacity: 0.7, textAlign: 'right', fontStyle: 'italic' }}>
-                Appui long pour actions
-              </div>
-
-              {isMenuOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(19, 27, 46, 0.95)',
-                    backdropFilter: 'blur(8px)',
-                    borderRadius: 'var(--radius-md)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    zIndex: 10,
-                    padding: '1rem',
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border)', paddingTop: '0.5rem', marginTop: '0.25rem' }}>
+                <button
+                  onClick={e => {
+                    e.stopPropagation();
+                    setEditingId(ing.id);
+                    setEditName(ing.name);
+                    setEditCategory(ing.category);
+                    setEditUnit(ing.unit);
+                    setEditPrice(ing.purchasePrice.toString());
+                    setEditQty(ing.purchaseQuantity.toString());
                   }}
-                  onClick={(e) => e.stopPropagation()}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', padding: '0.2rem 0.4rem', textDecoration: 'underline' }}
                 >
-                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text)', marginBottom: '0.2rem', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
-                    {ing.name}
-                  </div>
-                  <button
-                    onClick={() => {
-                      setActionMenuId(null);
-                      setEditingId(ing.id);
-                      setEditName(ing.name);
-                      setEditCategory(ing.category);
-                      setEditUnit(ing.unit);
-                      setEditPrice(ing.purchasePrice.toString());
-                      setEditQty(ing.purchaseQuantity.toString());
-                    }}
-                    style={{
-                      width: '100%',
-                      background: 'var(--accent)',
-                      border: 'none',
-                      color: 'white',
-                      padding: '0.5rem',
-                      borderRadius: '0.4rem',
-                      fontWeight: 600,
-                      fontSize: '0.85rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    ✏️ Modifier
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActionMenuId(null);
-                      onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson');
-                    }}
-                    style={{
-                      width: '100%',
-                      background: 'var(--danger)',
-                      border: 'none',
-                      color: 'white',
-                      padding: '0.5rem',
-                      borderRadius: '0.4rem',
-                      fontWeight: 600,
-                      fontSize: '0.85rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    🗑️ Supprimer
-                  </button>
-                  <button
-                    onClick={() => setActionMenuId(null)}
-                    style={{
-                      background: 'transparent',
-                      border: '1px solid var(--border)',
-                      color: 'var(--text-muted)',
-                      padding: '0.3rem 0.75rem',
-                      borderRadius: '0.4rem',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer',
-                      marginTop: '0.2rem',
-                    }}
-                  >
-                    Annuler
-                  </button>
-                </div>
-              )}
+                  Modifier
+                </button>
+                <button
+                  onClick={e => {
+                    e.stopPropagation();
+                    onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson');
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', padding: '0.2rem 0.4rem', textDecoration: 'underline' }}
+                >
+                  Supprimer
+                </button>
+              </div>
             </div>
           );
         })}

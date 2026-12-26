@@ -3,7 +3,7 @@ import { AlertTriangle, X } from 'lucide-react';
 interface DeleteConfirmModalProps {
   isOpen: boolean;
   itemName: string;
-  itemType: 'ingrédient' | 'poisson' | 'recette' | 'roll';
+  itemType: 'ingrédient' | 'poisson' | 'recette' | 'plat';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -21,7 +21,7 @@ export function DeleteConfirmModal({
     ingrédient: 'cet ingrédient',
     poisson: 'ce poisson',
     recette: 'cette recette',
-    roll: 'ce roll',
+    plat: 'ce plat',
   };
 
   const article = articleMap[itemType] || "cet élément";

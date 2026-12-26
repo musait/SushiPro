@@ -14,6 +14,16 @@ create table if not exists public.categories (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
+-- 0.5. Sub Categories Table
+create table if not exists public.sub_categories (
+  id text primary key default uuid_generate_v4()::text,
+  user_id uuid references auth.users(id) on delete cascade,
+  name text not null,
+  parent_category text not null default 'Plats',
+  sort_order integer not null default 0,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
 -- 1. Ingredients Table
 create table if not exists public.ingredients (
   id text primary key default uuid_generate_v4()::text,
@@ -36,6 +46,7 @@ create table if not exists public.recipes (
   user_id uuid references auth.users(id) on delete cascade,
   name text not null,
   category text not null,
+  sub_category_id text references public.sub_categories(id),
   portions numeric not null default 1,
   labor_cost numeric not null default 0,
   waste_percentage numeric not null default 0,
@@ -62,6 +73,23 @@ create table if not exists public.recipe_items (
 alter table public.ingredients enable row level security;
 alter table public.recipes enable row level security;
 alter table public.recipe_items enable row level security;
+
+-- Sub categories policies
+create policy "Users can view their own sub_categories"
+  on public.sub_categories for select
+  using (auth.uid() = user_id or user_id is null);
+
+create policy "Users can insert their own sub_categories"
+  on public.sub_categories for insert
+  with check (auth.uid() = user_id or user_id is null);
+
+create policy "Users can update their own sub_categories"
+  on public.sub_categories for update
+  using (auth.uid() = user_id or user_id is null);
+
+create policy "Users can delete their own sub_categories"
+  on public.sub_categories for delete
+  using (auth.uid() = user_id or user_id is null);
 
 -- Ingredients policies
 create policy "Users can view their own ingredients"

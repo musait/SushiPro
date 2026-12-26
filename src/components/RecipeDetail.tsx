@@ -9,7 +9,7 @@ interface RecipeDetailProps {
   recipes: Recipe[];
   onBack: () => void;
   onUpdateRecipe: (rec: Recipe) => void;
-  onDeleteRecipe: (id: string, name: string, isRoll: boolean) => void;
+  onDeleteRecipe: (id: string, name: string, isPlat: boolean) => void;
   onAddIngredient: (newIng: Omit<Ingredient, 'id'>) => Ingredient;
   onUpdateIngredient?: (updated: Ingredient) => void;
   onSelectSubRecipe: (subRecipe: Recipe) => void;
@@ -161,7 +161,7 @@ export function RecipeDetail({
             {editing ? 'Annuler' : (<><Edit2 size={16} /> Modifier</>)}
           </button>
           <button
-            onClick={() => onDeleteRecipe(recipe.id, recipe.name, recipe.name.toLowerCase().includes('roll'))}
+            onClick={() => onDeleteRecipe(recipe.id, recipe.name, recipe.category === 'Plats')}
             style={{ background: 'transparent', border: 'none', color: 'var(--danger)', padding: '0.5rem 1rem', borderRadius: '0.5rem', fontSize: '0.875rem', textDecoration: 'underline' }}
           >
             Supprimer

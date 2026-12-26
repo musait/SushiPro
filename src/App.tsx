@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { Ingredient, Recipe } from './types';
+import type { Ingredient, Recipe, SubCategory } from './types';
 import { IngredientManager } from './components/IngredientManager';
 import { RecipeList } from './components/RecipeList';
 import { RecipeDetail } from './components/RecipeDetail';
@@ -228,6 +228,23 @@ function getCategoryName(categoryId: string): string {
   return map[categoryId] || categoryId.replace('cat_', '').replace(/_/g, ' ');
 }
 
+const DEFAULT_SUB_CATEGORIES: SubCategory[] = [
+  { id: 'sub_bases', name: 'Bases & Sauces', parentCategory: 'Recette', sortOrder: 1 },
+  { id: 'sub_entrees', name: 'Entrées', parentCategory: 'Plats', sortOrder: 1 },
+  { id: 'sub_menus', name: 'Menus', parentCategory: 'Plats', sortOrder: 2 },
+  { id: 'sub_plateaux', name: 'Plateaux', parentCategory: 'Plats', sortOrder: 3 },
+  { id: 'sub_signatures', name: 'Signatures', parentCategory: 'Plats', sortOrder: 4 },
+  { id: 'sub_chirashi', name: 'Chirashi', parentCategory: 'Plats', sortOrder: 5 },
+  { id: 'sub_nigiri', name: 'Nigiri', parentCategory: 'Plats', sortOrder: 6 },
+  { id: 'sub_snow', name: 'Snow', parentCategory: 'Plats', sortOrder: 7 },
+  { id: 'sub_poke_bowl', name: 'Poke Bowl', parentCategory: 'Plats', sortOrder: 8 },
+  { id: 'sub_ura_maki', name: 'Ura Maki', parentCategory: 'Plats', sortOrder: 9 },
+  { id: 'sub_maki', name: 'Maki', parentCategory: 'Plats', sortOrder: 10 },
+  { id: 'sub_sashimi', name: 'Sashimi', parentCategory: 'Plats', sortOrder: 11 },
+  { id: 'sub_temaki', name: 'Temaki', parentCategory: 'Plats', sortOrder: 12 },
+  { id: 'sub_riz_tartare', name: 'Riz Tartare', parentCategory: 'Plats', sortOrder: 13 },
+];
+
 export function App() {
   const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients' | 'proportions'>(() => {
     const saved = localStorage.getItem('sushi_how_much_active_tab');
@@ -240,6 +257,27 @@ export function App() {
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [proportionInitialRecipeId, setProportionInitialRecipeId] = useState<string | undefined>(undefined);
   const [categories, setCategories] = useState<string[]>(['Épicerie', 'Poisson', 'Fruits & Légumes']);
+  const [subCategories, setSubCategories] = useState<SubCategory[]>(() => {
+    const saved = localStorage.getItem('sushi_how_much_sub_categories');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.some((sc: SubCategory) => sc.id.startsWith('sub-'))) {
+          localStorage.removeItem('sushi_how_much_sub_categories');
+          return DEFAULT_SUB_CATEGORIES;
+        }
+        return parsed;
+      } catch {
+        return DEFAULT_SUB_CATEGORIES;
+      }
+    }
+    return DEFAULT_SUB_CATEGORIES;
+  });
+  const [isRecipesLoading, setIsRecipesLoading] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('sushi_how_much_sub_categories', JSON.stringify(subCategories));
+  }, [subCategories]);
 
   const [ingredients, setIngredients] = useState<Ingredient[]>(() => {
     const saved = localStorage.getItem('sushi_how_much_ingredients');
@@ -254,12 +292,25 @@ export function App() {
   // Fetch from Supabase on mount
   useEffect(() => {
     async function loadData() {
+      setIsRecipesLoading(true);
       try {
         const { data: catData, error: catError } = await supabase.from('categories').select('*');
         if (!catError && catData && catData.length > 0) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const catNames = catData.map((c: any) => c.name || getCategoryName(c.id));
           setCategories(catNames);
+        }
+
+        const { data: subCatData, error: subCatError } = await supabase.from('sub_categories').select('*').order('sort_order', { ascending: true });
+        if (!subCatError && subCatData && subCatData.length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const mappedSubCats: SubCategory[] = subCatData.map((sc: any) => ({
+            id: sc.id,
+            name: sc.name,
+            parentCategory: sc.parent_category,
+            sortOrder: sc.sort_order,
+          }));
+          setSubCategories(mappedSubCats);
         }
 
         const { data: ingData, error: ingError } = await supabase.from('ingredients').select('*, categories(id, name)');
@@ -280,13 +331,19 @@ export function App() {
           setIngredients(mappedIngredients);
         }
 
-        const { data: recData, error: recError } = await supabase.from('recipes').select('*, recipe_items(*)');
-        if (!recError && recData && recData.length > 0) {
+        const { data: recData, error: recError } = await supabase.from('recipes').select('*, recipe_items!recipe_items_recipe_id_fkey(*), sub_categories(id, name, parent_category)');
+        console.log('Supabase recipes response:', { recData, recError });
+        if (recError) {
+          console.error('Error fetching recipes from Supabase:', recError);
+        }
+        if (recData && recData.length > 0) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const mappedRecipes: Recipe[] = recData.map((r: any) => ({
             id: r.id,
             name: r.name,
             category: r.category,
+            subCategoryId: r.sub_category_id,
+            subCategoryName: r.sub_categories?.name,
             portions: r.portions,
             laborCost: r.labor_cost,
             wastePercentage: r.waste_percentage,
@@ -306,6 +363,8 @@ export function App() {
         }
       } catch (err) {
         console.warn('Could not load from Supabase, using local fallback:', err);
+      } finally {
+        setIsRecipesLoading(false);
       }
     }
     loadData();
@@ -373,7 +432,7 @@ export function App() {
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     name: string;
-    itemType: 'ingrédient' | 'poisson' | 'recette' | 'roll';
+    itemType: 'ingrédient' | 'poisson' | 'recette' | 'plat';
     onConfirm: () => void;
   } | null>(null);
 
@@ -424,6 +483,7 @@ export function App() {
       id: recipe.id,
       name: recipe.name,
       category: recipe.category,
+      sub_category_id: recipe.subCategoryId,
       portions: recipe.portions,
       labor_cost: recipe.laborCost,
       waste_percentage: recipe.wastePercentage,
@@ -458,6 +518,7 @@ export function App() {
     supabase.from('recipes').update({
       name: updated.name,
       category: updated.category,
+      sub_category_id: updated.subCategoryId,
       portions: updated.portions,
       labor_cost: updated.laborCost,
       waste_percentage: updated.wastePercentage,
@@ -484,11 +545,11 @@ export function App() {
     });
   };
 
-  const requestDeleteRecipe = (id: string, name: string, isRoll: boolean) => {
+  const requestDeleteRecipe = (id: string, name: string, isPlat: boolean) => {
     setDeleteModal({
       isOpen: true,
       name,
-      itemType: isRoll ? 'roll' : 'recette',
+      itemType: isPlat ? 'plat' : 'recette',
       onConfirm: () => {
         setRecipes(recipes.filter(rec => rec.id !== id));
         if (selectedRecipe?.id === id) {
@@ -524,7 +585,7 @@ export function App() {
               onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('recipes'); }}
               className={`tab-btn ${activeTab === 'recipes' && !selectedRecipe ? 'active' : ''}`}
             >
-              <UtensilsCrossed size={16} /> Recettes & Rolls
+              <UtensilsCrossed size={16} /> Recettes & Plats
             </button>
             <button
               onClick={() => { setSelectedRecipe(null); setProportionInitialRecipeId(undefined); setActiveTab('ingredients'); }}
@@ -569,6 +630,8 @@ export function App() {
                 <RecipeList
                   recipes={recipes}
                   ingredients={ingredients}
+                  subCategories={subCategories.filter(sc => sc.parentCategory === 'Plats' || sc.id === 'sub_bases')}
+                  isLoading={isRecipesLoading}
                   onAddRecipe={handleAddRecipe}
                   onDeleteRecipe={requestDeleteRecipe}
                   onSelectRecipe={setSelectedRecipe}

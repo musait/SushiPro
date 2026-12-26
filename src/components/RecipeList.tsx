@@ -24,6 +24,7 @@ export function RecipeList({
   const [newLaborCost, setNewLaborCost] = useState('');
   const [newWaste, setNewWaste] = useState('');
   const [newMargin, setNewMargin] = useState('');
+  const [activeSubTab, setActiveSubTab] = useState<'recipes' | 'rolls'>('recipes');
 
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -45,6 +46,11 @@ export function RecipeList({
     setNewWaste('');
     setNewMargin('');
   };
+
+  const filteredRecipes = recipes.filter(recipe => {
+    const isRoll = recipe.name.toLowerCase().includes('roll');
+    return activeSubTab === 'rolls' ? isRoll : !isRoll;
+  });
 
   return (
     <div>
@@ -103,6 +109,41 @@ export function RecipeList({
         </button>
       </form>
 
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+        <button
+          onClick={() => setActiveSubTab('recipes')}
+          style={{
+            padding: '0.5rem 1.25rem',
+            borderRadius: '0.5rem',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+            border: activeSubTab === 'recipes' ? 'none' : '1px solid var(--border)',
+            background: activeSubTab === 'recipes' ? 'var(--accent)' : 'var(--surface)',
+            color: activeSubTab === 'recipes' ? 'white' : 'var(--text-muted)',
+            boxShadow: activeSubTab === 'recipes' ? '0 4px 15px rgba(244, 63, 94, 0.3)' : 'none',
+          }}
+        >
+          Recettes
+        </button>
+        <button
+          onClick={() => setActiveSubTab('rolls')}
+          style={{
+            padding: '0.5rem 1.25rem',
+            borderRadius: '0.5rem',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+            border: activeSubTab === 'rolls' ? 'none' : '1px solid var(--border)',
+            background: activeSubTab === 'rolls' ? 'var(--accent)' : 'var(--surface)',
+            color: activeSubTab === 'rolls' ? 'white' : 'var(--text-muted)',
+            boxShadow: activeSubTab === 'rolls' ? '0 4px 15px rgba(244, 63, 94, 0.3)' : 'none',
+          }}
+        >
+          Rolls
+        </button>
+      </div>
+
       <div className="desktop-table-container" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -116,7 +157,7 @@ export function RecipeList({
             </tr>
           </thead>
           <tbody>
-            {recipes.map(recipe => {
+            {filteredRecipes.map(recipe => {
               const totals = calculateRecipeTotals(recipe, ingredients, recipes);
               return (
                 <tr key={recipe.id} style={{ borderBottom: '1px solid var(--border)' }}>
@@ -140,10 +181,15 @@ export function RecipeList({
             })}
           </tbody>
         </table>
+        {filteredRecipes.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+            {activeSubTab === 'recipes' ? 'Aucune recette trouvée.' : 'Aucun roll trouvé.'}
+          </div>
+        )}
       </div>
 
       <div className="mobile-card-container">
-        {recipes.map(recipe => {
+        {filteredRecipes.map(recipe => {
           const totals = calculateRecipeTotals(recipe, ingredients, recipes);
           return (
             <div
@@ -171,6 +217,11 @@ export function RecipeList({
             </div>
           );
         })}
+        {filteredRecipes.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', background: 'var(--surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+            {activeSubTab === 'recipes' ? 'Aucune recette trouvée.' : 'Aucun roll trouvé.'}
+          </div>
+        )}
       </div>
     </div>
   );

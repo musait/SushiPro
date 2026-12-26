@@ -229,7 +229,14 @@ function getCategoryName(categoryId: string): string {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients' | 'proportions'>('recipes');
+  const [activeTab, setActiveTab] = useState<'recipes' | 'ingredients' | 'proportions'>(() => {
+    const saved = localStorage.getItem('sushi_how_much_active_tab');
+    return (saved === 'recipes' || saved === 'ingredients' || saved === 'proportions') ? saved : 'recipes';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('sushi_how_much_active_tab', activeTab);
+  }, [activeTab]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [proportionInitialRecipeId, setProportionInitialRecipeId] = useState<string | undefined>(undefined);
   const [categories, setCategories] = useState<string[]>(['Épicerie', 'Poisson', 'Fruits & Légumes']);

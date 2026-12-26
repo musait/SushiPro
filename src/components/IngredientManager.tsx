@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Ingredient, Unit } from '../types';
 import { InvoiceScanner } from './InvoiceScanner';
 import { Scan } from 'lucide-react';
@@ -35,6 +35,8 @@ export function IngredientManager({
   const [newSupplier, setNewSupplier] = useState('');
 
   const [showScanner, setShowScanner] = useState(false);
+  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
+  const pressTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const units: { value: Unit; label: string }[] = [
     { value: 'g', label: 'g' },
@@ -75,7 +77,7 @@ export function IngredientManager({
       supplier: newSupplier || undefined,
     });
     setNewName('');
-    setNewCategory('');
+    setNewCategory('Épicerie');
     setNewUnit('g');
     setNewPrice('');
     setNewQty('');
@@ -90,13 +92,27 @@ export function IngredientManager({
     }
   };
 
+  const handleStart = (id: string) => {
+    if (editingId) return;
+    pressTimerRef.current = setTimeout(() => {
+      setActionMenuId(id);
+    }, 500); // 500ms long press
+  };
+
+  const handleEnd = () => {
+    if (pressTimerRef.current) {
+      clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+  };
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
         <h2 style={{ fontSize: '1.125rem', margin: 0 }}>Ingrédients & Poissons</h2>
         <button
           onClick={() => setShowScanner(!showScanner)}
-          style={{ background: showScanner ? 'var(--surface-hover)' : 'var(--accent-gradient)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.2)' }}
+          style={{ background: showScanner ? 'var(--surface-hover)' : 'var(--accent-gradient)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.2)', cursor: 'pointer' }}
         >
           <Scan size={18} /> {showScanner ? 'Fermer le scanner' : 'Scanner une facture (OCR)'}
         </button>
@@ -146,99 +162,20 @@ export function IngredientManager({
           value={newSupplier}
           onChange={e => setNewSupplier(e.target.value)}
         />
-        <button type="submit" style={{ gridColumn: '1 / -1', background: 'var(--accent)', border: 'none', color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 600 }}>
+        <button type="submit" style={{ gridColumn: '1 / -1', background: 'var(--accent)', border: 'none', color: 'white', padding: '0.6rem', borderRadius: '0.5rem', fontWeight: 600, cursor: 'pointer' }}>
           Ajouter l'ingrédient
         </button>
       </form>
 
-      <div className="desktop-table-container" style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Nom</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Catégorie</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Unité</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Prix</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Quantité</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Fournisseur</th>
-              <th style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ingredients.map(ing => {
-              const isEditing = editingId === ing.id;
-              if (isEditing) {
-                return (
-                  <tr key={ing.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.75rem' }}>
-                      <input value={editName} onChange={e => setEditName(e.target.value)} autoFocus />
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <select value={editCategory} onChange={e => setEditCategory(e.target.value)} style={{ background: 'var(--background)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.4rem 0.6rem', borderRadius: '0.4rem' }}>
-                        {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                      </select>
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <select value={editUnit} onChange={e => setEditUnit(e.target.value as Unit)}>
-                        {units.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
-                      </select>
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <input type="number" value={editPrice} onChange={e => setEditPrice(e.target.value)} />
-                    </td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <input type="number" value={editQty} onChange={e => setEditQty(e.target.value)} />
-                    </td>
-                    <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ing.supplier || '-'}</td>
-                    <td style={{ padding: '0.75rem' }}>
-                      <button onClick={handleSaveEdit} style={{ background: 'var(--success)', border: 'none', color: '#0f0f0f', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', marginRight: '0.25rem', fontSize: '0.75rem' }}>Enregistrer</button>
-                      <button onClick={() => setEditingId(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontSize: '0.75rem' }}>Annuler</button>
-                    </td>
-                  </tr>
-                );
-              }
-              return (
-                <tr key={ing.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '0.75rem', fontWeight: 500 }}>{ing.name}</td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ing.category}</td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ing.unit}</td>
-                  <td style={{ padding: '0.75rem' }}>{ing.purchasePrice.toFixed(2)} €</td>
-                  <td style={{ padding: '0.75rem' }}>{ing.purchaseQuantity} {ing.unit}</td>
-                  <td style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>{ing.supplier || '-'}</td>
-                  <td style={{ padding: '0.75rem' }}>
-                    <button
-                      onClick={() => {
-                        setEditingId(ing.id);
-                        setEditName(ing.name);
-                        setEditCategory(ing.category);
-                        setEditUnit(ing.unit);
-                        setEditPrice(ing.purchasePrice.toString());
-                        setEditQty(ing.purchaseQuantity.toString());
-                      }}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--accent)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', marginRight: '0.25rem', fontSize: '0.75rem', textDecoration: 'underline' }}
-                    >
-                      Modifier
-                    </button>
-                    <button
-                      onClick={() => onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson')}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--danger)', padding: '0.25rem 0.5rem', borderRadius: '0.25rem', fontSize: '0.75rem', textDecoration: 'underline' }}
-                    >
-                      Supprimer
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mobile-card-container">
+      <div className="ingredients-grid">
         {ingredients.map(ing => {
           const isEditing = editingId === ing.id;
+          const isMenuOpen = actionMenuId === ing.id;
+
           if (isEditing) {
             return (
-              <div key={ing.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div key={ing.id} style={{ gridColumn: '1 / -1', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--accent)', marginBottom: '0.25rem' }}>Modifier l'ingrédient</div>
                 <div>
                   <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Nom</label>
                   <input value={editName} onChange={e => setEditName(e.target.value)} style={{ width: '100%', marginTop: '0.2rem' }} autoFocus />
@@ -268,43 +205,142 @@ export function IngredientManager({
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                  <button onClick={handleSaveEdit} style={{ flex: 1, background: 'var(--success)', border: 'none', color: '#0f0f0f', padding: '0.6rem', borderRadius: '0.4rem', fontWeight: 600 }}>Enregistrer</button>
-                  <button onClick={() => setEditingId(null)} style={{ flex: 1, background: 'var(--surface-hover)', border: '1px solid var(--border)', color: 'var(--text-muted)', padding: '0.6rem', borderRadius: '0.4rem' }}>Annuler</button>
+                  <button onClick={handleSaveEdit} style={{ flex: 1, background: 'var(--success)', border: 'none', color: '#0f0f0f', padding: '0.6rem', borderRadius: '0.4rem', fontWeight: 600, cursor: 'pointer' }}>Enregistrer</button>
+                  <button onClick={() => setEditingId(null)} style={{ flex: 1, background: 'var(--surface-hover)', border: '1px solid var(--border)', color: 'var(--text-muted)', padding: '0.6rem', borderRadius: '0.4rem', cursor: 'pointer' }}>Annuler</button>
                 </div>
               </div>
             );
           }
+
           return (
-            <div key={ing.id} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <span style={{ fontWeight: 600, fontSize: '1rem' }}>{ing.name}</span>
-                <span className="badge">{ing.category}</span>
+            <div
+              key={ing.id}
+              onMouseDown={() => handleStart(ing.id)}
+              onMouseUp={handleEnd}
+              onMouseLeave={handleEnd}
+              onTouchStart={() => handleStart(ing.id)}
+              onTouchEnd={handleEnd}
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                position: 'relative',
+                userSelect: 'none',
+                cursor: 'pointer',
+                minHeight: '130px',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }} title={ing.name}>{ing.name}</span>
+                <div>
+                  <span className="badge" style={{ fontSize: '0.65rem', padding: '0.15rem 0.4rem', whiteSpace: 'nowrap', display: 'inline-block' }}>{ing.category}</span>
+                </div>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                <span>Prix : <strong style={{ color: 'var(--text)' }}>{ing.purchasePrice.toFixed(2)} €</strong> / {ing.purchaseQuantity} {ing.unit}</span>
-                {ing.supplier && <span>Fournisseur : {ing.supplier}</span>}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
+                <div style={{ color: 'var(--text-muted)' }}>
+                  Prix : <strong style={{ color: 'var(--text)' }}>{ing.purchasePrice.toFixed(2)} €</strong> / {ing.purchaseQuantity} {ing.unit}
+                </div>
+                {ing.supplier && (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    Fournisseur : {ing.supplier}
+                  </div>
+                )}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '0.25rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem' }}>
-                <button
-                  onClick={() => {
-                    setEditingId(ing.id);
-                    setEditName(ing.name);
-                    setEditCategory(ing.category);
-                    setEditUnit(ing.unit);
-                    setEditPrice(ing.purchasePrice.toString());
-                    setEditQty(ing.purchaseQuantity.toString());
+
+              <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', opacity: 0.7, textAlign: 'right', fontStyle: 'italic' }}>
+                Appui long pour actions
+              </div>
+
+              {isMenuOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(19, 27, 46, 0.95)',
+                    backdropFilter: 'blur(8px)',
+                    borderRadius: 'var(--radius-md)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    zIndex: 10,
+                    padding: '1rem',
                   }}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', padding: '0.25rem 0.5rem' }}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  Modifier
-                </button>
-                <button
-                  onClick={() => onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson')}
-                  style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', padding: '0.25rem 0.5rem' }}
-                >
-                  Supprimer
-                </button>
-              </div>
+                  <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text)', marginBottom: '0.2rem', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
+                    {ing.name}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setActionMenuId(null);
+                      setEditingId(ing.id);
+                      setEditName(ing.name);
+                      setEditCategory(ing.category);
+                      setEditUnit(ing.unit);
+                      setEditPrice(ing.purchasePrice.toString());
+                      setEditQty(ing.purchaseQuantity.toString());
+                    }}
+                    style={{
+                      width: '100%',
+                      background: 'var(--accent)',
+                      border: 'none',
+                      color: 'white',
+                      padding: '0.5rem',
+                      borderRadius: '0.4rem',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    ✏️ Modifier
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActionMenuId(null);
+                      onDeleteIngredient(ing.id, ing.name, ing.category === 'Poisson');
+                    }}
+                    style={{
+                      width: '100%',
+                      background: 'var(--danger)',
+                      border: 'none',
+                      color: 'white',
+                      padding: '0.5rem',
+                      borderRadius: '0.4rem',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🗑️ Supprimer
+                  </button>
+                  <button
+                    onClick={() => setActionMenuId(null)}
+                    style={{
+                      background: 'transparent',
+                      border: '1px solid var(--border)',
+                      color: 'var(--text-muted)',
+                      padding: '0.3rem 0.75rem',
+                      borderRadius: '0.4rem',
+                      fontSize: '0.75rem',
+                      cursor: 'pointer',
+                      marginTop: '0.2rem',
+                    }}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}

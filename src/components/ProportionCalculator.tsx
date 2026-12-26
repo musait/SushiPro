@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Ingredient, Recipe } from '../types';
 import { calculateRecipeTotals, convertToStandardUnit, calculateSubRecipeTotalWeight } from '../utils/calculator';
-import { Scale, Check, Printer, Layers, Search, X, ArrowLeft } from 'lucide-react';
+import { Scale, Check, Layers, Search, X, ArrowLeft } from 'lucide-react';
 
 interface ProportionCalculatorProps {
   recipes: Recipe[];
@@ -119,6 +119,10 @@ export function ProportionCalculator({
 
   // --- Mobile State Machine (3 steps) ---
   const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [mobileStep]);
   const [mobileSearchQuery, setMobileSearchQuery] = useState('');
   const [mobileSelectedRecipeId, setMobileSelectedRecipeId] = useState<string | null>(
     initialRecipeId && recipes.some(r => r.id === initialRecipeId)
@@ -360,13 +364,6 @@ export function ProportionCalculator({
                   <Check size={16} /> Recette mise à jour avec succès !
                 </span>
               )}
-
-              <button
-                onClick={() => window.print()}
-                style={{ background: 'var(--surface-hover)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.75rem 1.25rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
-              >
-                <Printer size={16} /> Imprimer la feuille de lot
-              </button>
 
               <button
                 onClick={handleApplyToRecipe}

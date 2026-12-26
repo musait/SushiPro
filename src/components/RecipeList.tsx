@@ -187,7 +187,7 @@ export function RecipeList({
 
       {/* Cards Grid */}
       {!isLoading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }} className="ingredients-grid">
+        <div className="ingredients-grid">
           {filteredRecipes.map(recipe => {
             const totals = calculateRecipeTotals(recipe, ingredients, recipes);
 

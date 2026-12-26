@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Ingredient, Unit } from '../types';
 import { InvoiceScanner } from './InvoiceScanner';
-import { Scan } from 'lucide-react';
+import { Scan, Plus } from 'lucide-react';
 
 interface IngredientManagerProps {
   ingredients: Ingredient[];
@@ -35,6 +35,8 @@ export function IngredientManager({
   const [newSupplier, setNewSupplier] = useState('');
 
   const [showScanner, setShowScanner] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const units: { value: Unit; label: string }[] = [
     { value: 'g', label: 'g' },
@@ -80,6 +82,7 @@ export function IngredientManager({
     setNewPrice('');
     setNewQty('');
     setNewSupplier('');
+    setShowForm(false);
   };
 
   const handleAddMultiple = (newIngs: Omit<Ingredient, 'id'>[]) => {
@@ -96,12 +99,23 @@ export function IngredientManager({
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
         <h2 style={{ fontSize: '1.125rem', margin: 0 }}>Ingrédients & Poissons</h2>
-        <button
-          onClick={() => setShowScanner(!showScanner)}
-          style={{ background: showScanner ? 'var(--surface-hover)' : 'var(--accent-gradient)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.2)', cursor: 'pointer' }}
-        >
-          <Scan size={18} /> {showScanner ? 'Fermer le scanner' : 'Scanner une facture (OCR)'}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => {
+              setShowForm(!showForm);
+              setTimeout(() => nameInputRef.current?.focus(), 50);
+            }}
+            style={{ background: showForm ? 'var(--surface-hover)' : 'var(--accent)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.3)' }}
+          >
+            <Plus size={18} /> {showForm ? 'Fermer' : 'Ajouter un ingrédient'}
+          </button>
+          <button
+            onClick={() => setShowScanner(!showScanner)}
+            style={{ background: showScanner ? 'var(--surface-hover)' : 'var(--accent-gradient)', border: 'none', color: 'white', padding: '0.6rem 1.1rem', borderRadius: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.2)', cursor: 'pointer' }}
+          >
+            <Scan size={18} /> {showScanner ? 'Fermer le scanner' : 'Scanner une facture (OCR)'}
+          </button>
+        </div>
       </div>
 
       {showScanner && (
@@ -111,13 +125,15 @@ export function IngredientManager({
         />
       )}
 
-      <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem', background: 'var(--surface)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-        <input
-          placeholder="Nom"
-          value={newName}
-          onChange={e => setNewName(e.target.value)}
-          required
-        />
+      {showForm && (
+        <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem', background: 'var(--surface)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
+          <input
+            ref={nameInputRef}
+            placeholder="Nom"
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            required
+          />
         <select
           value={newCategory}
           onChange={e => setNewCategory(e.target.value)}
@@ -152,6 +168,7 @@ export function IngredientManager({
           Ajouter l'ingrédient
         </button>
       </form>
+      )}
 
       <div className="ingredients-grid">
         {ingredients.map(ing => {
@@ -215,9 +232,6 @@ export function IngredientManager({
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', width: '100%' }}>
                 <span style={{ fontWeight: 600, fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }} title={ing.name}>{ing.name}</span>
-                <div>
-                  <span className="badge" style={{ fontSize: '0.65rem', padding: '0.15rem 0.4rem', whiteSpace: 'nowrap', display: 'inline-block' }}>{ing.category}</span>
-                </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>

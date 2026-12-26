@@ -191,7 +191,7 @@ export function RecipeList({
           {filteredRecipes.map(recipe => {
             const totals = calculateRecipeTotals(recipe, ingredients, recipes);
 
-            let pressTimer: NodeJS.Timeout;
+            let pressTimer: ReturnType<typeof setTimeout>;
             const handleTouchStart = () => {
               pressTimer = setTimeout(() => {
                 setActionMenuRecipeId(recipe.id);

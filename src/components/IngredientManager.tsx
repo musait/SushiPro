@@ -36,7 +36,7 @@ export function IngredientManager({
 
   const [showScanner, setShowScanner] = useState(false);
   const [actionMenuId, setActionMenuId] = useState<string | null>(null);
-  const pressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const units: { value: Unit; label: string }[] = [
     { value: 'g', label: 'g' },
